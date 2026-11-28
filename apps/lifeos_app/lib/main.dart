@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
@@ -13,6 +14,7 @@ import 'package:lifeos_sport/lifeos_sport.dart';
 import 'package:lifeos_tags/lifeos_tags.dart';
 import 'package:lifeos_tasks/lifeos_tasks.dart';
 
+import 'src/alarms/alarm_extras.dart';
 import 'src/app.dart';
 import 'src/app_providers.dart';
 import 'src/bootstrap.dart';
@@ -64,6 +66,21 @@ Future<void> main() async {
               ),
         ),
         startTrainingProvider.overrideWithValue(openPlayback),
+        alarmRepositoryProvider.overrideWithValue(services.alarms),
+        alarmDeviceChoicesProvider.overrideWith(
+          (ref) => deviceChoicesStream(services.sync, services.recorder.deviceId).map(
+                (devices) => [
+                  for (final device in devices)
+                    AlarmDeviceChoice(id: device.id, name: device.name, isThisDevice: device.isThisDevice),
+                ],
+              ),
+        ),
+        if (services.alarmScheduler case final scheduler?) ...[
+          ringingAlarmProvider.overrideWith((ref) => scheduler.ringing),
+          alarmControlProvider.overrideWithValue(scheduler),
+          tonePreviewProvider.overrideWithValue(AudioTonePreview(services.toneResolver)),
+          pickToneFileProvider.overrideWithValue(pickToneFile),
+        ],
         projectChoicesProvider.overrideWith(
           (ref) => services.projects.watchAll().map(
                 (projects) => [

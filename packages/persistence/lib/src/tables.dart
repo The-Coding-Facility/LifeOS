@@ -538,3 +538,43 @@ class WorkoutSessions extends Table with SyncColumns {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Wecker. `weekdays`: ISO-Wochentage `"1,2,3"`, leer = einmalig am Tag
+/// `once_date` (`yyyy-mm-dd`).
+/// `tone`: `system`, `builtin:<key>` oder `file:<hash>`. `targets`: JSON
+/// `[{"device": …, "mode": "ring"|"notify"|"off"}]`, leer = alle klingeln.
+@DataClassName('AlarmRow')
+class Alarms extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get label => text().withDefault(const Constant(''))();
+  IntColumn get hour => integer().withDefault(const Constant(7))();
+  IntColumn get minute => integer().withDefault(const Constant(0))();
+  TextColumn get weekdays => text().withDefault(const Constant(''))();
+  TextColumn get onceDate => text().nullable()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  TextColumn get tone => text().withDefault(const Constant('system'))();
+  IntColumn get volume => integer().withDefault(const Constant(80))();
+  IntColumn get fadeSeconds => integer().withDefault(const Constant(30))();
+  BoolColumn get vibrate => boolean().withDefault(const Constant(true))();
+  IntColumn get snoozeMinutes => integer().withDefault(const Constant(9))();
+  IntColumn get lightMinutes => integer().withDefault(const Constant(0))();
+  IntColumn get lightColor => integer().withDefault(const Constant(0))();
+  TextColumn get targets => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Dateien (zuerst eigene Wecktöne). ID = SHA-256 des Inhalts. Die Datei
+/// selbst liegt im [BlobStore], nicht in der Datenbank.
+@DataClassName('BlobRow')
+class Blobs extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get kind => text().withDefault(const Constant('tone'))();
+  TextColumn get extension => text().withDefault(const Constant(''))();
+  IntColumn get size => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

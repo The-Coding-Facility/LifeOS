@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_security/lifeos_security.dart';
 
@@ -81,6 +82,9 @@ class _LifeosAppState extends State<LifeosApp> {
         child: Stack(
           children: [
             child ?? const SizedBox.shrink(),
+            // Klingeln und Lichtwecken liegen über allem, auch über der
+            // PIN-Sperre: Ein Wecker muss sich immer ausschalten lassen.
+            const RingOverlay(),
             if (_obscured) const Positioned.fill(child: _PrivacyCover()),
           ],
         ),

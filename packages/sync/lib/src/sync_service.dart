@@ -63,9 +63,9 @@ class PairingOffer {
 /// Ausgelöst wird der Abgleich beim Start, alle 30 Sekunden, 2 Sekunden
 /// nach jeder Änderung und auf Knopfdruck.
 class SyncService {
-  SyncService._(this._db, this.engine, this._settings, this.identity)
+  SyncService._(this._db, this.engine, this._settings, this.identity, this._blobs)
       : _client = SyncClient(identity),
-        _server = SyncServer(db: _db, engine: engine, settings: _settings, identity: identity);
+        _server = SyncServer(db: _db, engine: engine, settings: _settings, identity: identity, blobs: _blobs);
 
   /// Baut den Dienst auf. [defaultName] gilt, solange kein Name gespeichert ist.
   static Future<SyncService> create({
@@ -73,11 +73,12 @@ class SyncService {
     required ChangeRecorder recorder,
     required String platform,
     required String defaultName,
+    BlobStore? blobs,
   }) async {
     final settings = SyncSettings(LocalMetaStore(db));
     final name = await settings.readDeviceName() ?? defaultName;
     final identity = DeviceIdentity(id: recorder.deviceId, name: name, platform: platform);
-    return SyncService._(db, SyncEngine(db, recorder), settings, identity);
+    return SyncService._(db, SyncEngine(db, recorder), settings, identity, blobs);
   }
 
   final LifeosDatabase _db;
@@ -86,6 +87,9 @@ class SyncService {
   final DeviceIdentity identity;
   final SyncClient _client;
   final SyncServer _server;
+
+  /// Ablage für Dateien (Wecktöne). Fehlende Dateien holt der Abgleich.
+  final BlobStore? _blobs;
 
   final _states = StreamController<SyncState>.broadcast();
   SyncState _state = const SyncState(phase: SyncPhase.localOnly);
@@ -324,6 +328,8 @@ class SyncService {
       more = pulled['more'] == true && entries.isNotEmpty;
     }
 
+    await _fetchFiles(address, key);
+
     await (_db.update(_db.pairedDevices)..where((device) => device.deviceId.equals(peer.deviceId)))
         .write(
       PairedDevicesCompanion(
@@ -332,6 +338,28 @@ class SyncService {
         ackedSeq: Value(remoteVector[identity.id] ?? 0),
       ),
     );
+  }
+
+  /// Holt Dateien, deren Datensatz schon da ist, die Datei aber nicht.
+  /// Jede Datei wird am Hash geprüft. Fehlt sie auch beim anderen Gerät,
+  /// kommt sie beim nächsten Abgleich vielleicht von einem dritten.
+  Future<void> _fetchFiles(String address, List<int> key) async {
+    final store = _blobs;
+    if (store == null) return;
+    final rows = await (_db.select(_db.blobs)..where((b) => b.deletedHlc.isNull())).get();
+    for (final row in rows) {
+      if (!BlobStore.validHash(row.id) || !BlobStore.validExtension(row.extension)) continue;
+      if (store.has(row.id, row.extension)) continue;
+      try {
+        final (_, reply) = await _client.post(address, '/file', {'hash': row.id}, key);
+        final data = reply['data'];
+        if (data is! String) continue;
+        await store.saveVerified(row.id, row.extension, base64Decode(data));
+      } on Object {
+        // Dateien sind Zusatz: Der Datenabgleich gilt trotzdem als gelungen.
+        break;
+      }
+    }
   }
 
   Future<int> _pendingCount() async {

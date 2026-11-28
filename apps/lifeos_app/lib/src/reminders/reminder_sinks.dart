@@ -27,10 +27,13 @@ final _details = NotificationDetails(
   windows: WindowsNotificationDetails(),
 );
 
-/// Richtet das Benachrichtigungs-Plugin ein und liefert die passende
-/// Umsetzung für diese Plattform. `null`, wenn die Plattform keine
-/// Benachrichtigungen unterstützt.
-Future<ReminderSink?> createReminderSink() async {
+/// Markiert Benachrichtigungen der Wecker. Die Termin-Erinnerungen lassen
+/// sie beim Neuplanen stehen.
+const alarmPayloadPrefix = 'alarm:';
+
+/// Richtet das Benachrichtigungs-Plugin einmal ein. `null`, wenn die
+/// Plattform keine Benachrichtigungen unterstützt.
+Future<FlutterLocalNotificationsPlugin?> initNotifications() async {
   if (!(Platform.isAndroid || Platform.isIOS || Platform.isWindows)) return null;
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(
@@ -48,10 +51,13 @@ Future<ReminderSink?> createReminderSink() async {
       ),
     ),
   );
-  if (Platform.isWindows) return InAppReminderSink(plugin);
-  tz_data.initializeTimeZones();
-  return PluginReminderSink(plugin);
+  if (!Platform.isWindows) tz_data.initializeTimeZones();
+  return plugin;
 }
+
+/// Die passende Umsetzung der Termin-Erinnerungen für diese Plattform.
+ReminderSink createReminderSink(FlutterLocalNotificationsPlugin plugin) =>
+    Platform.isWindows ? InAppReminderSink(plugin) : PluginReminderSink(plugin);
 
 /// Android und iOS: Das Betriebssystem zeigt die Erinnerung, auch wenn die
 /// App geschlossen ist.
@@ -79,7 +85,11 @@ class PluginReminderSink implements ReminderSink {
 
   @override
   Future<void> replaceAll(List<PlannedReminder> reminders) async {
-    await _plugin.cancelAll();
+    // Nur eigene Erinnerungen zurücknehmen, nicht die Meldungen der Wecker.
+    for (final request in await _plugin.pendingNotificationRequests()) {
+      if (request.payload?.startsWith(alarmPayloadPrefix) ?? false) continue;
+      await _plugin.cancel(id: request.id);
+    }
     for (final reminder in reminders) {
       try {
         await _schedule(reminder);

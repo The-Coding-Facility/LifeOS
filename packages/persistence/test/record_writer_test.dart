@@ -68,4 +68,22 @@ void main() {
     expect(row.weight, 81.4);
     expect(row.height, isNull);
   });
+
+  test('gelöschte Zeile wiederbeleben', () async {
+    await db.transaction(() async {
+      await writer.insert('blobs', db.blobs, 'h1', {
+        'meta': {'name': 'Hahn.mp3', 'kind': 'tone', 'extension': 'mp3', 'size': 10},
+      });
+      await writer.delete('blobs', db.blobs, 'h1');
+      await writer.revive('blobs', db.blobs, 'h1', {
+        'meta': {'name': 'Hahn neu.mp3', 'kind': 'tone', 'extension': 'mp3', 'size': 10},
+      });
+    });
+    final row = await (db.select(db.blobs)..where((b) => b.id.equals('h1'))).getSingle();
+    expect(row.deletedHlc, isNull);
+    expect(row.name, 'Hahn neu.mp3');
+    final log = await (db.select(db.changeLog)..orderBy([(e) => OrderingTerm.asc(e.seq)])).get();
+    final revived = jsonDecode(log.last.payload) as Map;
+    expect((revived['_deleted'] as Map)['values'], {'deleted': false});
+  });
 }

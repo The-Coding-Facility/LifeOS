@@ -50,6 +50,7 @@ class SyncServer {
     required SyncEngine engine,
     required SyncSettings settings,
     required this.identity,
+    this.blobs,
   })  : _db = db,
         _engine = engine,
         _settings = settings;
@@ -58,6 +59,9 @@ class SyncServer {
   final SyncEngine _engine;
   final SyncSettings _settings;
   final DeviceIdentity identity;
+
+  /// Dateien für `/file`. Ohne Ablage meldet der Server jede Datei als fehlend.
+  final BlobStore? blobs;
 
   HttpServer? _server;
   PairingInvite? invite;
@@ -132,6 +136,7 @@ class SyncServer {
         '/hello' => await _hello(request, sender, message),
         '/push' => await _push(message),
         '/pull' => await _pull(sender, message),
+        '/file' => await _file(message),
         _ => throw const _NotFound(),
       };
       await _sendSealed(response, key, path, reply);
@@ -178,6 +183,20 @@ class SyncServer {
     final applied = await _engine.applyEntries(entries);
     if (applied > 0) _received.add(null);
     return {'applied': applied, 'vector': await _engine.versionVector()};
+  }
+
+  /// Liefert eine Datei per Hash. Nur Dateien, die als Datensatz bekannt
+  /// sind, werden herausgegeben.
+  Future<Map<String, Object?>> _file(Map<String, dynamic> message) async {
+    final hash = message['hash'];
+    final store = blobs;
+    if (store == null || hash is! String || !BlobStore.validHash(hash)) return {'missing': true};
+    final row = await (_db.select(_db.blobs)..where((b) => b.id.equals(hash) & b.deletedHlc.isNull()))
+        .getSingleOrNull();
+    if (row == null) return {'missing': true};
+    final bytes = await store.read(hash, row.extension);
+    if (bytes == null) return {'missing': true};
+    return {'data': base64Encode(bytes)};
   }
 
   Future<Map<String, Object?>> _pull(String sender, Map<String, dynamic> message) async {

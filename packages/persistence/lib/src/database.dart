@@ -42,6 +42,8 @@ part 'database.g.dart';
     Exercises,
     TrainingPlans,
     WorkoutSessions,
+    Alarms,
+    Blobs,
   ],
 )
 class LifeosDatabase extends _$LifeosDatabase {
@@ -54,8 +56,9 @@ class LifeosDatabase extends _$LifeosDatabase {
   /// Version 5: Zutaten, Rezepte, Einkaufsliste.
   /// Version 6: Lernen und Sport; Lernbereich an Notizen, Trainingsplan an
   /// Terminen.
+  /// Version 7: Wecker und Dateien (eigene Wecktöne).
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -111,6 +114,10 @@ class LifeosDatabase extends _$LifeosDatabase {
             if (from >= 3) {
               await migrator.addColumn(calendarEvents, calendarEvents.trainingPlanId);
             }
+          }
+          if (from < 7) {
+            await migrator.createTable(alarms);
+            await migrator.createTable(blobs);
           }
         },
         beforeOpen: (details) async {

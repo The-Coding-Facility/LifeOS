@@ -1,6 +1,7 @@
 /// Lokale, verschlüsselte Datenbank von LifeOS mit Änderungsprotokoll.
 library;
 
+export 'src/blob_store.dart';
 export 'src/change_recorder.dart';
 export 'src/database.dart';
 export 'src/local_meta_store.dart';

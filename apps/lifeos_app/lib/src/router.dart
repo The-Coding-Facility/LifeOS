@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
@@ -34,6 +35,7 @@ abstract final class Routes {
   static const sport = '/sport';
   static const kitchen = '/kueche';
   static const shoppingList = '/kueche/einkauf';
+  static const alarms = '/wecker';
   static const notes = '/notizen';
   static const settings = '/einstellungen';
   static const devices = '/einstellungen/geraete';
@@ -93,6 +95,11 @@ const _destinations = [
     label: 'Küche',
     icon: Icons.restaurant_menu,
     selectedIcon: Icons.restaurant,
+  ),
+  ShellDestination(
+    label: 'Wecker',
+    icon: Icons.alarm_outlined,
+    selectedIcon: Icons.alarm,
   ),
   ShellDestination(
     label: 'Notizen',
@@ -244,6 +251,14 @@ GoRouter buildRouter(AppLockController lock) {
                     builder: (context, state) => const KitchenPage(initialTab: 1),
                   ),
                 ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.alarms,
+                builder: (context, state) => const AlarmsPage(),
               ),
             ],
           ),

@@ -95,6 +95,37 @@ class RecordWriter {
     );
   }
 
+  /// Belebt die gelöschte Zeile [id] wieder und schreibt [groups]. Für
+  /// Datensätze mit abgeleiteter ID, die erneut angelegt werden.
+  Future<void> revive(
+    String entity,
+    TableInfo<Table, Object?> table,
+    String id,
+    Map<String, Map<String, Object?>> groups,
+  ) async {
+    final hlc = await _recorder.record(
+      entity: entity,
+      recordId: id,
+      op: ChangeOp.upsert,
+      groups: {
+        ...groups,
+        deletedFieldGroup: {'deleted': false},
+      },
+    );
+    final values = {for (final group in groups.values) ...group};
+    await _db.customUpdate(
+      'UPDATE $entity SET ${[for (final column in values.keys) '$column = ?', 'deleted_hlc = NULL', 'updated_hlc = ?', 'updated_by = ?'].join(', ')} '
+      'WHERE id = ?',
+      variables: [
+        for (final value in values.values) variableOf(value),
+        Variable<String>(hlc.pack()),
+        Variable<String>(deviceId),
+        Variable<String>(id),
+      ],
+      updates: {table},
+    );
+  }
+
   /// Löscht [id] als Tombstone, falls die Zeile noch aktiv ist.
   Future<bool> delete(String entity, TableInfo<Table, Object?> table, String id) async {
     final present = await _db.customSelect(

@@ -27,9 +27,10 @@ void main() {
     'training_plans',
     'workout_sessions',
   ];
+  const v7Tables = ['alarms', 'blobs'];
 
   Future<void> expectTablesUsable(LifeosDatabase db) async {
-    for (final table in [...v3Tables, ...v4Tables, ...v5Tables, ...v6Tables]) {
+    for (final table in [...v3Tables, ...v4Tables, ...v5Tables, ...v6Tables, ...v7Tables]) {
       final rows = await db.customSelect('SELECT COUNT(*) AS c FROM $table').get();
       expect(rows.single.read<int>('c'), 0, reason: table);
     }
@@ -57,11 +58,16 @@ void main() {
             updatedBy: 'a',
           ),
         );
-    for (final table in v6Tables) {
+    for (final table in v7Tables) {
       await db.customStatement('DROP TABLE $table');
     }
-    await db.customStatement('ALTER TABLE notes DROP COLUMN learning_area_id');
-    await db.customStatement('ALTER TABLE calendar_events DROP COLUMN training_plan_id');
+    if (version <= 5) {
+      for (final table in v6Tables) {
+        await db.customStatement('DROP TABLE $table');
+      }
+      await db.customStatement('ALTER TABLE notes DROP COLUMN learning_area_id');
+      await db.customStatement('ALTER TABLE calendar_events DROP COLUMN training_plan_id');
+    }
     if (version <= 4) {
       for (final table in v5Tables) {
         await db.customStatement('DROP TABLE $table');
@@ -86,15 +92,15 @@ void main() {
     return file;
   }
 
-  test('neue Datenbank hat Schema 6 mit allen Tabellen', () async {
+  test('neue Datenbank hat Schema 7 mit allen Tabellen', () async {
     final db = LifeosDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 6);
+    expect(db.schemaVersion, 7);
     await expectTablesUsable(db);
   });
 
-  for (final version in [2, 3, 4, 5]) {
-    test('Datenbank mit Schema $version wird auf 6 gebracht', () async {
+  for (final version in [2, 3, 4, 5, 6]) {
+    test('Datenbank mit Schema $version wird auf 7 gebracht', () async {
       final file = await databaseAtVersion(version);
       final upgraded = LifeosDatabase(NativeDatabase(file));
       addTearDown(upgraded.close);

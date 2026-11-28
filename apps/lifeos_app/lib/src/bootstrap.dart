@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
@@ -18,6 +20,9 @@ import 'package:lifeos_tasks/lifeos_tasks.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'alarms/alarm_extras.dart';
+import 'alarms/alarm_platforms.dart';
+import 'alarms/alarm_scheduler.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_sinks.dart';
 
@@ -41,6 +46,10 @@ class AppServices {
     required this.shopping,
     required this.learning,
     required this.sport,
+    required this.alarms,
+    required this.toneResolver,
+    required this.alarmScheduler,
+    required this.ringEffects,
     required this.reminders,
   });
 
@@ -61,6 +70,12 @@ class AppServices {
   final ShoppingRepository shopping;
   final LearningRepository learning;
   final SportRepository sport;
+  final AlarmRepository alarms;
+  final ToneResolver toneResolver;
+
+  /// `null`, wenn diese Plattform keine Wecker kann (z. B. iOS ohne Build).
+  final AlarmScheduler? alarmScheduler;
+  final RingEffects? ringEffects;
 
   /// `null`, wenn die Plattform keine Benachrichtigungen kann oder das
   /// Einrichten fehlschlug. Die App läuft dann ohne Erinnerungen.
@@ -90,11 +105,13 @@ class AppServices {
     final lock = AppLockController(store: SecurityStore(LocalMetaStore(database)));
     await lock.init();
 
+    final files = BlobStore(Directory(p.join(directory.path, 'files')));
     final sync = await SyncService.create(
       db: database,
       recorder: recorder,
       platform: Platform.operatingSystem,
       defaultName: _defaultDeviceName(),
+      blobs: files,
     );
     await sync.start();
 
@@ -102,16 +119,48 @@ class AppServices {
     final finance = FinanceRepository(database, recorder);
     await finance.generateDueRecurring();
 
-    ReminderService? reminders;
+    FlutterLocalNotificationsPlugin? notifications;
     try {
-      final sink = await createReminderSink();
-      if (sink != null) {
-        reminders = ReminderService(events: events.watchAll(), deviceId: recorder.deviceId, sink: sink)
-          ..start();
+      notifications = await initNotifications();
+    } on Object catch (error, stackTrace) {
+      debugPrint('Benachrichtigungen sind nicht verfügbar: $error\n$stackTrace');
+    }
+
+    ReminderService? reminders;
+    if (notifications != null) {
+      try {
+        reminders = ReminderService(
+          events: events.watchAll(),
+          deviceId: recorder.deviceId,
+          sink: createReminderSink(notifications),
+        )..start();
+      } on Object catch (error, stackTrace) {
+        debugPrint('Erinnerungen sind nicht verfügbar: $error\n$stackTrace');
+      }
+    }
+
+    final alarms = AlarmRepository(database, recorder, files);
+    final toneResolver = ToneResolver(alarms);
+    AlarmScheduler? alarmScheduler;
+    try {
+      final AlarmPlatform? platform = Platform.isAndroid
+          ? await AndroidAlarmPlatform.create(notifications, toneResolver)
+          : Platform.isWindows
+              ? WindowsAlarmPlatform(notifications, toneResolver)
+              : null;
+      if (platform != null) {
+        alarmScheduler = AlarmScheduler(
+          repository: alarms,
+          deviceId: recorder.deviceId,
+          platform: platform,
+          refresh: sync.states.where((state) => state.phase == SyncPhase.synced),
+          onTones: (tones) => toneResolver.tones = tones,
+        )..start();
       }
     } on Object catch (error, stackTrace) {
-      debugPrint('Erinnerungen sind nicht verfügbar: $error\n$stackTrace');
+      debugPrint('Wecker sind nicht verfügbar: $error\n$stackTrace');
     }
+    final ringEffects = alarmScheduler == null ? null : RingEffects(alarmScheduler.ringing);
 
     return AppServices._(
       database: database,
@@ -131,6 +180,10 @@ class AppServices {
       shopping: ShoppingRepository(database, recorder, finance),
       learning: LearningRepository(database, recorder),
       sport: SportRepository(database, recorder),
+      alarms: alarms,
+      toneResolver: toneResolver,
+      alarmScheduler: alarmScheduler,
+      ringEffects: ringEffects,
       reminders: reminders,
     );
   }

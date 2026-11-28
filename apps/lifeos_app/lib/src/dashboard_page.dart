@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
@@ -37,6 +38,7 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tiles = <Widget>[
       CalendarDashboardTile(onOpen: () => context.go(Routes.calendar)),
+      NextAlarmTile(onOpen: () => context.go(Routes.alarms)),
       DailyReportTile(onOpen: () => context.go(Routes.dailyReport)),
       HabitsTile(onOpen: () => context.go(Routes.habits)),
       SportTile(onOpen: () => context.go(Routes.sport)),

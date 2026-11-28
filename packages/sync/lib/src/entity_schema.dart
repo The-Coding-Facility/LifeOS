@@ -307,6 +307,27 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
       'data': ['plan_id', 'started_at', 'duration_seconds', 'results'],
     },
   ),
+  'alarms': EntitySchema(
+    table: 'alarms',
+    tableOf: (db) => db.alarms,
+    groups: const {
+      'label': ['label'],
+      'time': ['hour', 'minute'],
+      'repeat': ['weekdays', 'once_date'],
+      'enabled': ['enabled'],
+      'sound': ['tone', 'volume', 'fade_seconds', 'vibrate'],
+      'snooze': ['snooze_minutes'],
+      'light': ['light_minutes', 'light_color'],
+      'targets': ['targets'],
+    },
+  ),
+  'blobs': EntitySchema(
+    table: 'blobs',
+    tableOf: (db) => db.blobs,
+    groups: const {
+      'meta': ['name', 'kind', 'extension', 'size'],
+    },
+  ),
   'saving_goals': EntitySchema(
     table: 'saving_goals',
     tableOf: (db) => db.savingGoals,

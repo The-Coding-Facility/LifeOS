@@ -47,6 +47,7 @@ $flutterPackages = @(
     'packages/features/kitchen',
     'packages/features/learning',
     'packages/features/sport',
+    'packages/features/alarms',
     'apps/lifeos_app'
 )
 foreach ($package in $flutterPackages) {
