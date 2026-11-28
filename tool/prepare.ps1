@@ -111,6 +111,25 @@ dependencies {
 '@
 }
 
+# Android: Die Release-Lint-Prüfung abschalten. Sie stürzt mit Java 17 in
+# Plugins wie file_selector_android ab (List.removeLast gibt es erst ab
+# Java 21) und prüft ohnehin nur Hinweise für den Play Store.
+Update-TextFile (Join-Path $app 'android/app/build.gradle.kts') {
+    param($text)
+    if ($text -match 'LifeOS-Lint') { return $text }
+    $text + @'
+
+
+// LifeOS-Lint (von tool/prepare.ps1 ergänzt)
+android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+'@
+}
+
 # Android: Mindestversion 8.0 (API 26), damit alle Plugins passen.
 Update-TextFile (Join-Path $app 'android/app/build.gradle.kts') {
     param($text)
