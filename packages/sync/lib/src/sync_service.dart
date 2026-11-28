@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import 'package:lifeos_persistence/lifeos_persistence.dart';
 
+import 'discovery.dart';
 import 'network.dart';
 import 'pairing_code.dart';
 import 'sync_crypto.dart';
@@ -92,6 +93,11 @@ class SyncService {
   final BlobStore? _blobs;
 
   final _states = StreamController<SyncState>.broadcast();
+  final _discoveryChanged = StreamController<void>.broadcast();
+  final _candidateChanges = StreamController<List<PairingCandidate>>.broadcast();
+  final _candidates = <String, ({PairingCandidate candidate, DateTime seen})>{};
+  Timer? _pairingExpiry;
+  StreamSubscription<String>? _pairedSubscription;
   SyncState _state = const SyncState(phase: SyncPhase.localOnly);
   Timer? _ticker;
   Timer? _debounce;
@@ -119,6 +125,7 @@ class SyncService {
     } on Object catch (error) {
       _emit(SyncState(phase: SyncPhase.offline, message: 'Sync-Server startet nicht: $error'));
     }
+    _pairedSubscription = _server.onPaired.listen((_) => _announceChange());
     _ticker = Timer.periodic(const Duration(seconds: 30), (_) => syncNow());
     _changes = _db.tableUpdates(TableUpdateQuery.onTable(_db.changeLog)).listen((_) {
       _debounce?.cancel();
@@ -130,7 +137,11 @@ class SyncService {
   Future<void> dispose() async {
     _ticker?.cancel();
     _debounce?.cancel();
+    _pairingExpiry?.cancel();
     await _changes?.cancel();
+    await _pairedSubscription?.cancel();
+    await _discoveryChanged.close();
+    await _candidateChanges.close();
     await _server.stop();
     await _states.close();
   }
@@ -178,6 +189,9 @@ class SyncService {
     final key = await SyncCrypto.pairingKey(PairingCode.normalize(code)!);
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
     _server.invite = PairingInvite(key: key, expiresAt: expiresAt);
+    _pairingExpiry?.cancel();
+    _pairingExpiry = Timer(const Duration(minutes: 10), _announceChange);
+    _announceChange();
     return PairingOffer(
       code: code,
       expiresAt: expiresAt,
@@ -186,7 +200,11 @@ class SyncService {
     );
   }
 
-  void cancelPairing() => _server.invite = null;
+  void cancelPairing() {
+    _server.invite = null;
+    _pairingExpiry?.cancel();
+    _announceChange();
+  }
 
   /// Koppelt dieses Gerät mit dem Gerät unter [address], das gerade
   /// [code] anzeigt. Übernimmt dessen Bestandsschlüssel und gleicht ab.
@@ -219,9 +237,109 @@ class SyncService {
             addedAt: DateTime.now().toUtc().millisecondsSinceEpoch,
           ),
         );
+    _announceChange();
     unawaited(syncNow());
     return (_db.select(_db.pairedDevices)..where((device) => device.deviceId.equals(serverId)))
         .getSingle();
+  }
+
+  /// Wie [joinWith], probiert aber mehrere Adressen nacheinander (aus einem
+  /// QR-Code oder aus der Liste „Geräte in der Nähe“). Antwortet ein Gerät
+  /// mit einem Fehler (z. B. falscher Code), wird nicht weiter probiert.
+  Future<PairedDevice> joinWithAny({required List<String> addresses, required String code}) async {
+    Object? lastError;
+    for (final address in addresses) {
+      try {
+        return await joinWith(address: address, code: code);
+      } on SyncHttpException {
+        rethrow;
+      } on SyncException {
+        rethrow;
+      } on Object catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? const SyncException('Keine Adresse für das andere Gerät.');
+  }
+
+  // ------------------------------------------------------------ Im WLAN finden
+
+  /// Meldet, dass sich die eigene Anmeldung im WLAN ändern muss (Kopplung
+  /// geöffnet oder geschlossen, erster Bestand angelegt).
+  Stream<void> get discoveryChanged => _discoveryChanged.stream;
+
+  /// TXT-Einträge für die eigene Anmeldung. Den Gerätenamen gibt es nur,
+  /// solange eine Kopplung offen ist.
+  Future<Map<String, String>> discoveryAttributes() async {
+    final vaultId = await _settings.readVaultId();
+    final invite = _server.invite;
+    final open = invite != null && !invite.expired;
+    final name = identity.name.length > 40 ? identity.name.substring(0, 40) : identity.name;
+    return {
+      DiscoveryProtocol.versionKey: '${SyncProtocol.version}',
+      if (vaultId != null) DiscoveryProtocol.hashKey: DiscoveryProtocol.hashFor(vaultId, identity.id),
+      if (open) DiscoveryProtocol.pairingKey: '1',
+      if (open) DiscoveryProtocol.nameKey: name,
+    };
+  }
+
+  /// Geräte in der Nähe, die gerade eine Kopplung anbieten.
+  List<PairingCandidate> get pairingCandidates {
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
+    _candidates.removeWhere((_, entry) => entry.seen.isBefore(cutoff));
+    return [for (final entry in _candidates.values) entry.candidate];
+  }
+
+  Stream<List<PairingCandidate>> get pairingCandidateChanges async* {
+    yield pairingCandidates;
+    yield* _candidateChanges.stream;
+  }
+
+  /// Verarbeitet einen im WLAN gefundenen LifeOS-Dienst: Kopplungsangebote
+  /// kommen in die Liste, gekoppelte Geräte bekommen ihre neue Adresse.
+  Future<void> peerSeen(DiscoveredPeer peer) async {
+    final addresses = peer.addresses;
+    if (addresses.isEmpty) return;
+    final vaultId = await _settings.readVaultId();
+    final hash = peer.attributes[DiscoveryProtocol.hashKey];
+    if (vaultId != null && hash == DiscoveryProtocol.hashFor(vaultId, identity.id)) return;
+
+    if (peer.pairingOpen) {
+      _candidates[peer.serviceName] = (
+        candidate: PairingCandidate(
+          serviceName: peer.serviceName,
+          name: peer.attributes[DiscoveryProtocol.nameKey] ?? 'Gerät',
+          addresses: addresses,
+        ),
+        seen: DateTime.now(),
+      );
+      _emitCandidates();
+    } else if (_candidates.remove(peer.serviceName) != null) {
+      _emitCandidates();
+    }
+
+    if (vaultId == null || hash == null) return;
+    for (final device in await _db.select(_db.pairedDevices).get()) {
+      if (DiscoveryProtocol.hashFor(vaultId, device.deviceId) != hash) continue;
+      if (addresses.contains(device.address)) return;
+      await (_db.update(_db.pairedDevices)..where((row) => row.deviceId.equals(device.deviceId)))
+          .write(PairedDevicesCompanion(address: Value(addresses.first)));
+      unawaited(syncNow());
+      return;
+    }
+  }
+
+  /// Ein Dienst hat sich abgemeldet.
+  void peerLost(String serviceName) {
+    if (_candidates.remove(serviceName) != null) _emitCandidates();
+  }
+
+  void _announceChange() {
+    if (!_discoveryChanged.isClosed) _discoveryChanged.add(null);
+  }
+
+  void _emitCandidates() {
+    if (!_candidateChanges.isClosed) _candidateChanges.add(pairingCandidates);
   }
 
   /// Neue Adresse für ein gekoppeltes Gerät, z. B. nach IP-Wechsel.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -23,6 +24,7 @@ import 'package:path_provider/path_provider.dart';
 import 'alarms/alarm_extras.dart';
 import 'alarms/alarm_platforms.dart';
 import 'alarms/alarm_scheduler.dart';
+import 'devices/lan_discovery.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_sinks.dart';
 
@@ -50,6 +52,8 @@ class AppServices {
     required this.toneResolver,
     required this.alarmScheduler,
     required this.ringEffects,
+    required this.discovery,
+    required this.conflicts,
     required this.reminders,
   });
 
@@ -76,6 +80,10 @@ class AppServices {
   /// `null`, wenn diese Plattform keine Wecker kann (z. B. iOS ohne Build).
   final AlarmScheduler? alarmScheduler;
   final RingEffects? ringEffects;
+
+  /// Finden im WLAN; läuft im Hintergrund, Fehler stören den Sync nicht.
+  final LanDiscovery discovery;
+  final ConflictRepository conflicts;
 
   /// `null`, wenn die Plattform keine Benachrichtigungen kann oder das
   /// Einrichten fehlschlug. Die App läuft dann ohne Erinnerungen.
@@ -114,6 +122,8 @@ class AppServices {
       blobs: files,
     );
     await sync.start();
+    final discovery = LanDiscovery(sync);
+    unawaited(discovery.start().catchError((Object error) => debugPrint('mDNS nicht verfügbar: $error')));
 
     final events = EventRepository(database, recorder);
     final finance = FinanceRepository(database, recorder);
@@ -184,6 +194,8 @@ class AppServices {
       toneResolver: toneResolver,
       alarmScheduler: alarmScheduler,
       ringEffects: ringEffects,
+      discovery: discovery,
+      conflicts: ConflictRepository(database, recorder),
       reminders: reminders,
     );
   }

@@ -328,6 +328,13 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
       'meta': ['name', 'kind', 'extension', 'size'],
     },
   ),
+  'conflict_decisions': EntitySchema(
+    table: 'conflict_decisions',
+    tableOf: (db) => db.conflictDecisions,
+    groups: const {
+      'choice': ['choice'],
+    },
+  ),
   'saving_goals': EntitySchema(
     table: 'saving_goals',
     tableOf: (db) => db.savingGoals,

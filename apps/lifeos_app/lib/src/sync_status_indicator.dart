@@ -23,10 +23,12 @@ class SyncStatusIndicator extends ConsumerWidget {
       SyncPhase.synced || SyncPhase.offline => SyncStatus.offline,
     };
     return Tooltip(
-      message: state.message ?? 'Geräte & Synchronisation',
+      message: state.conflicts > 0
+          ? '${state.conflicts} Konflikt${state.conflicts == 1 ? '' : 'e'} – antippen zum Entscheiden'
+          : state.message ?? 'Geräte & Synchronisation',
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => context.go(Routes.devices),
+        onTap: () => context.go(state.conflicts > 0 ? Routes.conflicts : Routes.devices),
         child: SyncStatusChip(status: status, pendingChanges: state.pending),
       ),
     );

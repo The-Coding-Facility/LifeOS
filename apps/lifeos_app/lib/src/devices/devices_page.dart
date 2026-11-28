@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lifeos_persistence/lifeos_persistence.dart';
 import 'package:lifeos_sync/lifeos_sync.dart';
 
 import '../app_providers.dart';
+import '../router.dart';
 import 'join_dialog.dart';
 import 'pairing_offer_dialog.dart';
 
@@ -63,10 +65,9 @@ class DevicesPage extends ConsumerWidget {
                     ? '1 gleichzeitige Änderung gespeichert'
                     : '${state.conflicts} gleichzeitige Änderungen gespeichert',
               ),
-              subtitle: const Text(
-                'Die spätere Version wird angezeigt, die andere ist aufbewahrt. '
-                'Die Übersicht zum Auswählen folgt in einer späteren Version.',
-              ),
+              subtitle: const Text('Die spätere Version wird angezeigt. Antippen, um zu vergleichen und zu entscheiden.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(Routes.conflicts),
             ),
           header('Dieses Gerät'),
           ListTile(
@@ -123,7 +124,7 @@ class DevicesPage extends ConsumerWidget {
                     'Verbunden. Die Daten werden jetzt abgeglichen.',
                   ),
                   icon: const Icon(Icons.link),
-                  label: const Text('Mit Code verbinden'),
+                  label: const Text('Mit anderem Gerät verbinden'),
                 ),
               ],
             ),
@@ -132,8 +133,9 @@ class DevicesPage extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               'So geht es: Auf dem Gerät mit deinen Daten (z. B. dem PC) auf „Gerät hinzufügen“ tippen. '
-              'Auf dem neuen Gerät „Mit Code verbinden“ wählen und Adresse und Code eintippen. '
-              'Danach gleichen sich beide Geräte automatisch ab, sobald die App offen ist.',
+              'Auf dem neuen Gerät „Mit anderem Gerät verbinden“ wählen und den QR-Code scannen '
+              'oder das Gerät in der Liste wählen und den Code eintippen. '
+              'Danach finden und gleichen sich beide Geräte automatisch ab, sobald die App offen ist.',
             ),
           ),
         ],

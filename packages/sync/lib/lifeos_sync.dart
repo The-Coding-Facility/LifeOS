@@ -1,6 +1,8 @@
 /// Direkte Synchronisation von LifeOS-Geräten im lokalen Netz.
 library;
 
+export 'src/conflicts.dart';
+export 'src/discovery.dart';
 export 'src/entity_schema.dart';
 export 'src/network.dart';
 export 'src/pairing_code.dart';

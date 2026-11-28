@@ -39,6 +39,7 @@ Future<void> main() async {
         appLockControllerProvider.overrideWithValue(services.lock),
         deviceIdProvider.overrideWithValue(services.recorder.deviceId),
         syncServiceProvider.overrideWithValue(services.sync),
+        conflictRepositoryProvider.overrideWithValue(services.conflicts),
         taskRepositoryProvider.overrideWithValue(services.tasks),
         noteRepositoryProvider.overrideWithValue(services.notes),
         tagRepositoryProvider.overrideWithValue(services.tags),

@@ -92,8 +92,9 @@ class SyncEngine {
   /// Anzahl der noch nicht aufgelösten Konflikte.
   Future<int> openConflictCount() async {
     final row = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM sync_conflicts WHERE resolved = 0',
-      readsFrom: {_db.syncConflicts},
+      'SELECT COUNT(*) AS c FROM sync_conflicts WHERE resolved = 0 '
+      'AND id NOT IN (SELECT id FROM conflict_decisions)',
+      readsFrom: {_db.syncConflicts, _db.conflictDecisions},
     ).getSingle();
     return row.read<int>('c');
   }

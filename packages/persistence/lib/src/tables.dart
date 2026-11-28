@@ -578,3 +578,15 @@ class Blobs extends Table with SyncColumns {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Entscheidung zu einem Konflikt (`mine` = aktuelle behalten, `theirs` =
+/// andere Version übernommen). ID = Konflikt-ID, damit die Entscheidung den
+/// Konflikt auf allen Geräten schließt.
+@DataClassName('ConflictDecisionRow')
+class ConflictDecisions extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get choice => text().withDefault(const Constant('mine'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

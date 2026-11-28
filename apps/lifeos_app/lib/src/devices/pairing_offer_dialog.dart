@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lifeos_sync/lifeos_sync.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// Zeigt Kopplungscode und Adresse an und wartet, bis sich das andere
 /// Gerät meldet. Schließt sich mit `true`, sobald gekoppelt wurde.
@@ -76,7 +77,29 @@ class _PairingOfferDialogState extends State<PairingOfferDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Auf dem anderen Gerät: Einstellungen → Geräte & Synchronisation → „Mit Code verbinden“.'),
+          const Text(
+            'Auf dem anderen Gerät: Einstellungen → Geräte & Synchronisation → „Mit anderem Gerät verbinden“. '
+            'Dort den QR-Code scannen oder dieses Gerät in der Liste wählen und den Code eintippen.',
+          ),
+          if (offer.addresses.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Center(
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(8),
+                child: QrImageView(
+                  data: PairingQr.encode(
+                    code: offer.code,
+                    port: offer.port,
+                    addresses: offer.addresses,
+                    name: widget.service.identity.name,
+                  ),
+                  size: 200,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('Adresse', style: theme.textTheme.labelLarge),
           const SizedBox(height: 4),

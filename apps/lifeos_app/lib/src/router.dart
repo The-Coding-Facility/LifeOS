@@ -15,6 +15,7 @@ import 'package:lifeos_sport/lifeos_sport.dart';
 import 'package:lifeos_tasks/lifeos_tasks.dart';
 
 import 'dashboard_page.dart';
+import 'devices/conflicts_page.dart';
 import 'devices/devices_page.dart';
 import 'settings_page.dart';
 
@@ -39,6 +40,7 @@ abstract final class Routes {
   static const notes = '/notizen';
   static const settings = '/einstellungen';
   static const devices = '/einstellungen/geraete';
+  static const conflicts = '/einstellungen/konflikte';
 
   static String note(String id) => '$notes/$id';
   static String project(String id) => '$projects/$id';
@@ -290,6 +292,10 @@ GoRouter buildRouter(AppLockController lock) {
                   GoRoute(
                     path: 'geraete',
                     builder: (context, state) => const DevicesPage(),
+                  ),
+                  GoRoute(
+                    path: 'konflikte',
+                    builder: (context, state) => const ConflictsPage(),
                   ),
                 ],
               ),

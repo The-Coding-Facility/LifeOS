@@ -13,6 +13,11 @@ final syncServiceProvider = Provider<SyncService>(
   (ref) => throw UnimplementedError('syncServiceProvider muss in main() überschrieben werden.'),
 );
 
+/// Konflikte anzeigen und auflösen. Wird in `main()` überschrieben.
+final conflictRepositoryProvider = Provider<ConflictRepository>(
+  (ref) => throw UnimplementedError('conflictRepositoryProvider muss in main() überschrieben werden.'),
+);
+
 /// Aktueller Sync-Zustand, beginnend mit dem letzten bekannten Stand.
 final syncStateProvider = StreamProvider<SyncState>((ref) async* {
   final service = ref.watch(syncServiceProvider);

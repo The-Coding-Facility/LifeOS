@@ -44,6 +44,7 @@ part 'database.g.dart';
     WorkoutSessions,
     Alarms,
     Blobs,
+    ConflictDecisions,
   ],
 )
 class LifeosDatabase extends _$LifeosDatabase {
@@ -57,8 +58,9 @@ class LifeosDatabase extends _$LifeosDatabase {
   /// Version 6: Lernen und Sport; Lernbereich an Notizen, Trainingsplan an
   /// Terminen.
   /// Version 7: Wecker und Dateien (eigene Wecktöne).
+  /// Version 8: Entscheidungen zu Konflikten.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -118,6 +120,9 @@ class LifeosDatabase extends _$LifeosDatabase {
           if (from < 7) {
             await migrator.createTable(alarms);
             await migrator.createTable(blobs);
+          }
+          if (from < 8) {
+            await migrator.createTable(conflictDecisions);
           }
         },
         beforeOpen: (details) async {
