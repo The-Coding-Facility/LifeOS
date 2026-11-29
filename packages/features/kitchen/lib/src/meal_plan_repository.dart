@@ -33,7 +33,7 @@ class MealPlanRepository {
     String? recipeId,
     String note = '',
     double servings = 1,
-  }) {
+  }) async {
     if (recipeId == null && note.trim().isEmpty) throw ArgumentError('Rezept oder Text fehlt.');
     return _db.transaction(() async {
       final id = Ids.newId();
