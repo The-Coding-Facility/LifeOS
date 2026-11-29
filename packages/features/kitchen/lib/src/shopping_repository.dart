@@ -49,56 +49,70 @@ class ShoppingRepository {
   /// derselben Einheit schon offen auf der Liste, wird die Menge addiert.
   /// Gibt die Zahl der betroffenen Einträge zurück.
   Future<int> addRecipe(Recipe recipe, Map<String, Ingredient> ingredients) {
+    return addAmounts([
+      for (final item in recipe.ingredients)
+        if (ingredients[item.ingredientId] case final ingredient?)
+          (ingredient: ingredient, amount: item.amount, recipeId: recipe.id),
+    ]);
+  }
+
+  /// Setzt Mengen einzelner Zutaten auf die Liste (z. B. aus dem
+  /// Wochenplan). Gleiche Zutat in derselben Einheit wird mit einem offenen
+  /// Eintrag zusammengelegt. Gibt die Zahl der betroffenen Einträge zurück.
+  Future<int> addAmounts(List<({Ingredient ingredient, double amount, String? recipeId})> items) {
     return _db.transaction(() async {
       var count = 0;
-      for (final item in recipe.ingredients) {
-        final ingredient = ingredients[item.ingredientId];
-        if (ingredient == null) continue;
-        final open = await (_db.select(_db.shoppingItems)
-              ..where(
-                (row) =>
-                    row.deletedHlc.isNull() &
-                    row.checked.equals(false) &
-                    row.ingredientId.equals(ingredient.id) &
-                    row.unit.equals(ingredient.unit.key),
-              ))
-            .get();
-        if (open.isNotEmpty) {
-          final existing = open.first;
-          final amount = (existing.amount ?? 0) + item.amount;
-          final hlc = await _recorder.record(
-            entity: entity,
-            recordId: existing.id,
-            op: ChangeOp.upsert,
-            groups: {
-              'item': {
-                'name': existing.name,
-                'amount': amount,
-                'unit': existing.unit,
-                'ingredient_id': existing.ingredientId,
-              },
-            },
-          );
-          await (_db.update(_db.shoppingItems)..where((row) => row.id.equals(existing.id))).write(
-            ShoppingItemsCompanion(
-              amount: Value(amount),
-              updatedHlc: Value(hlc.pack()),
-              updatedBy: Value(_recorder.deviceId),
-            ),
-          );
-        } else {
-          await _insert(
-            name: ingredient.name,
-            amount: item.amount,
-            unit: ingredient.unit,
-            ingredientId: ingredient.id,
-            recipeId: recipe.id,
-          );
-        }
+      for (final item in items) {
+        if (item.amount <= 0) continue;
+        await _addOne(item.ingredient, item.amount, item.recipeId);
         count++;
       }
       return count;
     });
+  }
+
+  Future<void> _addOne(Ingredient ingredient, double addAmount, String? recipeId) async {
+    final open = await (_db.select(_db.shoppingItems)
+          ..where(
+            (row) =>
+                row.deletedHlc.isNull() &
+                row.checked.equals(false) &
+                row.ingredientId.equals(ingredient.id) &
+                row.unit.equals(ingredient.unit.key),
+          ))
+        .get();
+    if (open.isEmpty) {
+      await _insert(
+        name: ingredient.name,
+        amount: addAmount,
+        unit: ingredient.unit,
+        ingredientId: ingredient.id,
+        recipeId: recipeId,
+      );
+      return;
+    }
+    final existing = open.first;
+    final amount = (existing.amount ?? 0) + addAmount;
+    final hlc = await _recorder.record(
+      entity: entity,
+      recordId: existing.id,
+      op: ChangeOp.upsert,
+      groups: {
+        'item': {
+          'name': existing.name,
+          'amount': amount,
+          'unit': existing.unit,
+          'ingredient_id': existing.ingredientId,
+        },
+      },
+    );
+    await (_db.update(_db.shoppingItems)..where((row) => row.id.equals(existing.id))).write(
+      ShoppingItemsCompanion(
+        amount: Value(amount),
+        updatedHlc: Value(hlc.pack()),
+        updatedBy: Value(_recorder.deviceId),
+      ),
+    );
   }
 
   Future<void> setChecked(String id, bool checked) {

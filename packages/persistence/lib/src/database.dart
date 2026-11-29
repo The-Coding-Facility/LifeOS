@@ -45,6 +45,8 @@ part 'database.g.dart';
     Alarms,
     Blobs,
     ConflictDecisions,
+    MealPlanEntries,
+    DashboardLayouts,
   ],
 )
 class LifeosDatabase extends _$LifeosDatabase {
@@ -59,8 +61,9 @@ class LifeosDatabase extends _$LifeosDatabase {
   /// Terminen.
   /// Version 7: Wecker und Dateien (eigene Wecktöne).
   /// Version 8: Entscheidungen zu Konflikten.
+  /// Version 9: Wochen-Essensplan, Anordnung der Übersicht.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -123,6 +126,10 @@ class LifeosDatabase extends _$LifeosDatabase {
           }
           if (from < 8) {
             await migrator.createTable(conflictDecisions);
+          }
+          if (from < 9) {
+            await migrator.createTable(mealPlanEntries);
+            await migrator.createTable(dashboardLayouts);
           }
         },
         beforeOpen: (details) async {

@@ -36,6 +36,7 @@ abstract final class Routes {
   static const sport = '/sport';
   static const kitchen = '/kueche';
   static const shoppingList = '/kueche/einkauf';
+  static const mealPlan = '/kueche/wochenplan';
   static const alarms = '/wecker';
   static const notes = '/notizen';
   static const settings = '/einstellungen';
@@ -250,7 +251,11 @@ GoRouter buildRouter(AppLockController lock) {
                 routes: [
                   GoRoute(
                     path: 'einkauf',
-                    builder: (context, state) => const KitchenPage(initialTab: 1),
+                    builder: (context, state) => const KitchenPage(initialTab: KitchenPage.shoppingTab),
+                  ),
+                  GoRoute(
+                    path: 'wochenplan',
+                    builder: (context, state) => const KitchenPage(initialTab: KitchenPage.mealPlanTab),
                   ),
                 ],
               ),

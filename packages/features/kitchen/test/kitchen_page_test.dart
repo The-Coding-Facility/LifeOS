@@ -43,7 +43,7 @@ void main() {
   });
 
   testWidgets('Einkaufsliste zeigt Mengen und den Gekauft-Knopf', (tester) async {
-    await tester.pumpWidget(host(tab: 1));
+    await tester.pumpWidget(host(tab: KitchenPage.shoppingTab));
     await tester.pumpAndSettle();
     expect(find.text('Möhren'), findsOneWidget);
     expect(find.text('3 Stück'), findsOneWidget);

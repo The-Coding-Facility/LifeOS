@@ -590,3 +590,29 @@ class ConflictDecisions extends Table with SyncColumns {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Wochen-Essensplan. `slot`: `breakfast`, `lunch`, `dinner`, `snack`.
+/// Entweder ein Rezept (mit Portionen) oder ein freier Text in `note`.
+@DataClassName('MealPlanEntryRow')
+class MealPlanEntries extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get date => text()();
+  TextColumn get slot => text().withDefault(const Constant('lunch'))();
+  TextColumn get recipeId => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  RealColumn get servings => real().withDefault(const Constant(1.0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Anordnung der Übersicht je Geräteklasse (`phone`, `desktop`).
+/// `tiles`: JSON `[{"id": "calendar", "on": true}, …]` in Reihenfolge.
+@DataClassName('DashboardLayoutRow')
+class DashboardLayouts extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get tiles => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

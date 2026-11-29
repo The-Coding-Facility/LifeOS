@@ -5,6 +5,7 @@ import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
 
+import '../meal_import.dart';
 import '../model.dart';
 import '../providers.dart';
 import '../sport_math.dart';
@@ -323,6 +324,26 @@ class _TrackerTabState extends ConsumerState<_TrackerTab> {
     // Beobachten hält die Küchen-Daten bereit (Riverpod pausiert sonst).
     final recipes = ref.watch(recipesProvider).value ?? const <Recipe>[];
     final ingredients = {for (final i in ref.watch(ingredientsProvider).value ?? const <Ingredient>[]) i.id: i};
+    final plan = ref.watch(mealPlanWeekProvider(isoDate(weekStart(_day)))).value ?? const <MealPlanEntry>[];
+    final planned = plannedMealsToLog(
+      plan: plan,
+      day: _day,
+      recipes: {for (final r in recipes) r.id: r},
+      ingredients: ingredients,
+      logs: logs,
+    );
+
+    Future<void> importPlan() async {
+      for (final meal in planned) {
+        await repository.addNutrition(
+          _day,
+          label: meal.label,
+          kcal: meal.nutrition.kcal,
+          protein: meal.nutrition.protein,
+          fat: meal.nutrition.fat,
+        );
+      }
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -358,6 +379,12 @@ class _TrackerTabState extends ConsumerState<_TrackerTab> {
             OutlinedButton.icon(onPressed: _addEntry, icon: const Icon(Icons.add), label: const Text('Eintrag')),
             OutlinedButton.icon(
               onPressed: () => _addRecipe(recipes, ingredients), icon: const Icon(Icons.restaurant_menu), label: const Text('Rezeptportion')),
+            if (planned.isNotEmpty)
+              FilledButton.tonalIcon(
+                onPressed: importPlan,
+                icon: const Icon(Icons.event_note_outlined),
+                label: Text('Aus dem Essensplan (${planned.length})'),
+              ),
             TextButton.icon(onPressed: () => _editGoals(goals), icon: const Icon(Icons.flag_outlined), label: const Text('Ziele')),
           ],
         ),

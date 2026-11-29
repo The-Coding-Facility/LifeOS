@@ -75,6 +75,8 @@ const _entities = <String, (String label, String? titleColumn)>{
   'workout_sessions': ('Training', null),
   'alarms': ('Wecker', 'label'),
   'blobs': ('Datei', 'name'),
+  'meal_plan_entries': ('Essensplan', 'date'),
+  'dashboard_layouts': ('Übersicht', 'id'),
 };
 
 /// Lesbare Namen der Feldgruppen; unbekannte bleiben, wie sie sind.
@@ -133,6 +135,8 @@ const _groups = <String, String>{
   'light': 'Lichtwecken',
   'targets': 'Geräte',
   'weight': 'Gewicht',
+  'plan': 'Tag und Mahlzeit',
+  'meal': 'Gericht',
 };
 
 /// Konflikte anzeigen und auflösen. Eine Entscheidung ist ein normaler

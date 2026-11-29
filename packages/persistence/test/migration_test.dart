@@ -29,9 +29,10 @@ void main() {
   ];
   const v7Tables = ['alarms', 'blobs'];
   const v8Tables = ['conflict_decisions'];
+  const v9Tables = ['meal_plan_entries', 'dashboard_layouts'];
 
   Future<void> expectTablesUsable(LifeosDatabase db) async {
-    for (final table in [...v3Tables, ...v4Tables, ...v5Tables, ...v6Tables, ...v7Tables, ...v8Tables]) {
+    for (final table in [...v3Tables, ...v4Tables, ...v5Tables, ...v6Tables, ...v7Tables, ...v8Tables, ...v9Tables]) {
       final rows = await db.customSelect('SELECT COUNT(*) AS c FROM $table').get();
       expect(rows.single.read<int>('c'), 0, reason: table);
     }
@@ -59,8 +60,13 @@ void main() {
             updatedBy: 'a',
           ),
         );
-    for (final table in v8Tables) {
+    for (final table in v9Tables) {
       await db.customStatement('DROP TABLE $table');
+    }
+    if (version <= 7) {
+      for (final table in v8Tables) {
+        await db.customStatement('DROP TABLE $table');
+      }
     }
     if (version <= 6) {
       for (final table in v7Tables) {
@@ -98,15 +104,15 @@ void main() {
     return file;
   }
 
-  test('neue Datenbank hat Schema 8 mit allen Tabellen', () async {
+  test('neue Datenbank hat Schema 9 mit allen Tabellen', () async {
     final db = LifeosDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 8);
+    expect(db.schemaVersion, 9);
     await expectTablesUsable(db);
   });
 
-  for (final version in [2, 3, 4, 5, 6, 7]) {
-    test('Datenbank mit Schema $version wird auf 8 gebracht', () async {
+  for (final version in [2, 3, 4, 5, 6, 7, 8]) {
+    test('Datenbank mit Schema $version wird auf 9 gebracht', () async {
       final file = await databaseAtVersion(version);
       final upgraded = LifeosDatabase(NativeDatabase(file));
       addTearDown(upgraded.close);

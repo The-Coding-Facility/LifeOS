@@ -3,15 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'ingredient_dialog.dart';
 import 'ingredients_tab.dart';
+import 'meal_plan_tab.dart';
 import 'recipe_editor_page.dart';
 import 'recipes_tab.dart';
 import 'shopping_tab.dart';
 
-/// Küche mit den Reitern Rezepte, Einkaufsliste und Zutaten.
+/// Küche mit den Reitern Rezepte, Wochenplan, Einkaufsliste und Zutaten.
 class KitchenPage extends ConsumerStatefulWidget {
-  const KitchenPage({super.key, this.initialTab = 0});
+  const KitchenPage({super.key, this.initialTab = recipesTab});
 
-  /// 0 = Rezepte, 1 = Einkaufsliste, 2 = Zutaten.
+  static const recipesTab = 0;
+  static const mealPlanTab = 1;
+  static const shoppingTab = 2;
+  static const ingredientsTab = 3;
+
+  /// Einer der Reiter oben.
   final int initialTab;
 
   @override
@@ -19,7 +25,7 @@ class KitchenPage extends ConsumerStatefulWidget {
 }
 
 class _KitchenPageState extends ConsumerState<KitchenPage> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: widget.initialTab)
+  late final TabController _tabs = TabController(length: 4, vsync: this, initialIndex: widget.initialTab)
     ..addListener(() {
       if (mounted) setState(() {});
     });
@@ -33,12 +39,12 @@ class _KitchenPageState extends ConsumerState<KitchenPage> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final fab = switch (_tabs.index) {
-      0 => FloatingActionButton.extended(
+      KitchenPage.recipesTab => FloatingActionButton.extended(
           onPressed: () => openRecipeEditor(context),
           icon: const Icon(Icons.add),
           label: const Text('Neues Rezept'),
         ),
-      2 => FloatingActionButton.extended(
+      KitchenPage.ingredientsTab => FloatingActionButton.extended(
           onPressed: () => showIngredientDialog(context, ref),
           icon: const Icon(Icons.add),
           label: const Text('Neue Zutat'),
@@ -50,13 +56,15 @@ class _KitchenPageState extends ConsumerState<KitchenPage> with SingleTickerProv
         title: const Text('Küche'),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [Tab(text: 'Rezepte'), Tab(text: 'Einkaufsliste'), Tab(text: 'Zutaten')],
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          tabs: const [Tab(text: 'Rezepte'), Tab(text: 'Wochenplan'), Tab(text: 'Einkaufsliste'), Tab(text: 'Zutaten')],
         ),
       ),
       floatingActionButton: fab,
       body: TabBarView(
         controller: _tabs,
-        children: const [RecipesTab(), ShoppingTab(), IngredientsTab()],
+        children: const [RecipesTab(), MealPlanTab(), ShoppingTab(), IngredientsTab()],
       ),
     );
   }

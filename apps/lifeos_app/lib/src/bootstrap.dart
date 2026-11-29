@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
+import 'package:lifeos_dashboard/lifeos_dashboard.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
 import 'package:lifeos_habits/lifeos_habits.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
@@ -54,6 +55,8 @@ class AppServices {
     required this.ringEffects,
     required this.discovery,
     required this.conflicts,
+    required this.mealPlan,
+    required this.dashboard,
     required this.reminders,
   });
 
@@ -84,6 +87,8 @@ class AppServices {
   /// Finden im WLAN; läuft im Hintergrund, Fehler stören den Sync nicht.
   final LanDiscovery discovery;
   final ConflictRepository conflicts;
+  final MealPlanRepository mealPlan;
+  final DashboardRepository dashboard;
 
   /// `null`, wenn die Plattform keine Benachrichtigungen kann oder das
   /// Einrichten fehlschlug. Die App läuft dann ohne Erinnerungen.
@@ -196,6 +201,8 @@ class AppServices {
       ringEffects: ringEffects,
       discovery: discovery,
       conflicts: ConflictRepository(database, recorder),
+      mealPlan: MealPlanRepository(database, recorder),
+      dashboard: DashboardRepository(database, recorder),
       reminders: reminders,
     );
   }

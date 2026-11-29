@@ -335,6 +335,22 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
       'choice': ['choice'],
     },
   ),
+  'meal_plan_entries': EntitySchema(
+    table: 'meal_plan_entries',
+    tableOf: (db) => db.mealPlanEntries,
+    insertDefaults: const {'date': ''},
+    groups: const {
+      'plan': ['date', 'slot'],
+      'meal': ['recipe_id', 'note', 'servings'],
+    },
+  ),
+  'dashboard_layouts': EntitySchema(
+    table: 'dashboard_layouts',
+    tableOf: (db) => db.dashboardLayouts,
+    groups: const {
+      'tiles': ['tiles'],
+    },
+  ),
   'saving_goals': EntitySchema(
     table: 'saving_goals',
     tableOf: (db) => db.savingGoals,

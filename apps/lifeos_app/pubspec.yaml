@@ -1,6 +1,6 @@
 name: lifeos_app
 description: LifeOS – lokaler Lebensplaner für Windows, Android und iOS.
-version: 0.8.0+8
+version: 0.9.0+9
 publish_to: none
 resolution: workspace
 
@@ -35,6 +35,8 @@ dependencies:
     path: ../../packages/core
   lifeos_daily_report:
     path: ../../packages/features/daily_report
+  lifeos_dashboard:
+    path: ../../packages/features/dashboard
   lifeos_design_system:
     path: ../../packages/design_system
   lifeos_finance:

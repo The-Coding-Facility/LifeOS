@@ -8,3 +8,4 @@ export 'src/providers.dart';
 export 'src/study_logic.dart';
 export 'src/ui/area_page.dart' show LearningAreaPage;
 export 'src/ui/learning_page.dart';
+export 'src/ui/learning_stats_tile.dart';
