@@ -20,6 +20,7 @@ class CalendarEvent {
     this.reminderDevices = const [allDevices],
     this.projectId,
     this.trainingPlanId,
+    this.calendarId,
   });
 
   final String id;
@@ -53,6 +54,9 @@ class CalendarEvent {
   /// Trainingsplan, der aus dem Termin gestartet werden kann.
   final String? trainingPlanId;
 
+  /// Google-Kalender, in dem der Termin liegt; `null` = nur LifeOS.
+  final String? calendarId;
+
   bool get isRecurring => recurrence != null;
 
   Duration get duration => end.difference(start);
@@ -82,6 +86,7 @@ class EventDraft {
     this.reminderDevices = const [allDevices],
     this.projectId,
     this.trainingPlanId,
+    this.calendarId,
   });
 
   /// Formularwerte aus einem bestehenden Termin bzw. einem Vorkommen.
@@ -110,6 +115,7 @@ class EventDraft {
       reminderDevices: event.reminderDevices,
       projectId: event.projectId,
       trainingPlanId: event.trainingPlanId,
+      calendarId: event.calendarId,
     );
   }
 
@@ -125,6 +131,9 @@ class EventDraft {
   final List<String> reminderDevices;
   final String? projectId;
   final String? trainingPlanId;
+
+  /// Google-Kalender; `null` = nur LifeOS.
+  final String? calendarId;
 
   /// Beginn in UTC, wie gespeichert.
   DateTime get storedStart =>
@@ -163,6 +172,7 @@ class EventDraft {
       reminderDevices: reminderDevices,
       projectId: projectId,
       trainingPlanId: trainingPlanId,
+      calendarId: calendarId,
     );
   }
 }

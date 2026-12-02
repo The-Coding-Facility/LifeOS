@@ -63,3 +63,36 @@ typedef StartTraining = void Function(BuildContext context, String planId);
 
 /// Von der App gesetzt; `null` = kein Start aus dem Termin möglich.
 final startTrainingProvider = Provider<StartTraining?>((ref) => null);
+
+/// Ein externer Kalender (z. B. aus Google), in dem Termine liegen können.
+class CalendarSource {
+  const CalendarSource({
+    required this.id,
+    required this.name,
+    required this.colorValue,
+    required this.writable,
+  });
+
+  final String id;
+  final String name;
+
+  /// Farbe als ARGB-Wert, `null` = Standardfarbe.
+  final int? colorValue;
+
+  /// `false` bei Kalendern, die nur gelesen werden dürfen (z. B. Feiertage).
+  final bool writable;
+}
+
+/// Ausgewählte externe Kalender. Die App liefert sie aus dem Google-Modul;
+/// ohne Überschreiben gibt es nur LifeOS.
+final calendarSourcesProvider = StreamProvider<List<CalendarSource>>(
+  (ref) => Stream.value(const <CalendarSource>[]),
+);
+
+/// Kalender für neue Termine; `null` = LifeOS.
+final defaultCalendarIdProvider = StreamProvider<String?>(
+  (ref) => Stream.value(null),
+);
+
+/// Startet einen Abgleich mit externen Kalendern. `null` = nichts verbunden.
+final calendarSyncActionProvider = Provider<Future<void> Function()?>((ref) => null);

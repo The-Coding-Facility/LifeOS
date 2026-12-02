@@ -1,4 +1,5 @@
 import 'package:lifeos_core/lifeos_core.dart';
+import 'package:rrule/rrule.dart';
 
 import 'model/event.dart';
 import 'model/recurrence.dart';
@@ -79,6 +80,16 @@ List<Occurrence> expandOccurrences(CalendarEvent event, DateTime from, DateTime 
   final lookback = from.subtract(
     (event.allDay ? Duration(days: allDayLength) : duration) + const Duration(days: 1),
   );
+  final rule = recurrence.rrule;
+  if (rule != null) {
+    for (final start in _complexStarts(rule, base, lookback, to)) {
+      consider(start);
+      if (result.length >= maxOccurrencesPerCall) break;
+    }
+    result.sort((a, b) => a.start.compareTo(b.start));
+    return result;
+  }
+
   final interval = recurrence.interval;
   var iterations = 0;
 
@@ -163,6 +174,30 @@ List<Occurrence> expandAll(Iterable<CalendarEvent> events, DateTime from, DateTi
     return a.event.title.compareTo(b.event.title);
   });
   return all;
+}
+
+/// Beginne einer komplexen Regel zwischen [from] und [to] (Ortszeit).
+///
+/// Das Paket `rrule` rechnet ohne Zeitzonen. Die Wanduhrzeit wird deshalb
+/// als UTC übergeben und zurückgewandelt, damit Serien auch über die
+/// Zeitumstellung dieselbe Uhrzeit behalten. Unlesbare Regeln liefern nur
+/// den ersten Termin.
+Iterable<DateTime> _complexStarts(String rule, DateTime base, DateTime from, DateTime to) {
+  DateTime asUtc(DateTime local) =>
+      DateTime.utc(local.year, local.month, local.day, local.hour, local.minute, local.second);
+  DateTime asLocal(DateTime utc) =>
+      DateTime(utc.year, utc.month, utc.day, utc.hour, utc.minute, utc.second);
+  try {
+    final parsed = RecurrenceRule.fromString(rule.startsWith('RRULE:') ? rule : 'RRULE:$rule');
+    final after = from.isAfter(base) ? from : base;
+    return parsed
+        .getInstances(start: asUtc(base), after: asUtc(after), includeAfter: true, before: asUtc(to))
+        .take(maxOccurrencesPerCall)
+        .map(asLocal)
+        .toList(growable: false);
+  } on Object {
+    return base.isBefore(to) && !base.isBefore(from) ? [base] : const [];
+  }
 }
 
 DateTime _localStart(CalendarEvent event) => event.allDay

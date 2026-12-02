@@ -27,6 +27,7 @@ class Recurrence {
     this.interval = 1,
     this.weekdays = const {},
     this.until,
+    this.rrule,
   }) : assert(interval >= 1);
 
   final RecurrenceFreq freq;
@@ -41,11 +42,20 @@ class Recurrence {
   /// Letzter Tag, an dem noch ein Termin beginnen darf (inklusive).
   final DateTime? until;
 
+  /// Vollständige Regel (`RRULE:…`), wenn LifeOS sie nicht selbst
+  /// bearbeiten kann, z. B. „jeden 2. Montag“ aus Google. Dann gelten
+  /// [interval], [weekdays] und [until] nicht, und die Regel ist nur lesbar.
+  final String? rrule;
+
+  /// Komplexe Regel, die nur angezeigt, aber nicht bearbeitet werden kann.
+  bool get isComplex => rrule != null;
+
   Map<String, Object?> toJson() => {
         'freq': freq.key,
         'interval': interval,
         if (weekdays.isNotEmpty) 'weekdays': (weekdays.toList()..sort()),
         if (until != null) 'until': isoDate(until!),
+        if (rrule != null) 'rrule': rrule,
       };
 
   /// Liest eine gespeicherte Regel. Unbekannte Werte ergeben `null`, damit
@@ -57,6 +67,7 @@ class Recurrence {
     final interval = json['interval'];
     final weekdays = json['weekdays'];
     final until = json['until'];
+    final rrule = json['rrule'];
     DateTime? untilDate;
     if (until is String) {
       try {
@@ -72,6 +83,7 @@ class Recurrence {
           ? {for (final day in weekdays) if (day is int && day >= 1 && day <= 7) day}
           : const {},
       until: untilDate,
+      rrule: rrule is String && rrule.isNotEmpty ? rrule : null,
     );
   }
 
@@ -87,6 +99,7 @@ class Recurrence {
       interval: interval ?? this.interval,
       weekdays: weekdays ?? this.weekdays,
       until: clearUntil ? null : (until ?? this.until),
+      rrule: rrule,
     );
   }
 
@@ -96,14 +109,16 @@ class Recurrence {
       other.freq == freq &&
       other.interval == interval &&
       other.until == until &&
+      other.rrule == rrule &&
       other.weekdays.length == weekdays.length &&
       other.weekdays.containsAll(weekdays);
 
   @override
-  int get hashCode => Object.hash(freq, interval, until, Object.hashAllUnordered(weekdays));
+  int get hashCode => Object.hash(freq, interval, until, rrule, Object.hashAllUnordered(weekdays));
 
   /// Kurzer deutscher Text, z. B. „Alle 2 Wochen bis 31.12.2026“.
   String describe() {
+    if (isComplex) return 'Komplexe Wiederholung (in Google änderbar)';
     final base = switch ((freq, interval)) {
       (RecurrenceFreq.daily, 1) => 'Täglich',
       (RecurrenceFreq.weekly, 1) => 'Wöchentlich',

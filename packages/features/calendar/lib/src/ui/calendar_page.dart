@@ -141,6 +141,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final events = ref.watch(eventsProvider);
     final tags = ref.watch(tagsProvider(TagScope.calendar)).value ?? const <TagItem>[];
     final tagMap = {for (final tag in tags) tag.id: tag};
+    final sources = ref.watch(calendarSourcesProvider).value ?? const <CalendarSource>[];
+    final colorMap = {
+      for (final source in sources)
+        if (source.colorValue != null) source.id: source.colorValue!,
+    };
+    final syncAction = ref.watch(calendarSyncActionProvider);
     final range = _range;
 
     return Scaffold(
@@ -153,6 +159,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             child: const Text('Heute'),
           ),
           IconButton(tooltip: 'Weiter', icon: const Icon(Icons.chevron_right), onPressed: () => _step(1)),
+          if (syncAction != null)
+            IconButton(
+              tooltip: 'Mit Google abgleichen',
+              icon: const Icon(Icons.cloud_sync_outlined),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await syncAction();
+                } on Object catch (error) {
+                  messenger.showSnackBar(SnackBar(content: Text('$error')));
+                }
+              },
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -218,6 +237,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       today: now,
                       occurrences: occurrences,
                       tags: tagMap,
+                      calendarColors: colorMap,
                       onTapDay: _openDay,
                       onOpen: (o) => openEventEditor(context, occurrence: o),
                       onDropOnDay: (o, day) => _move(
@@ -234,6 +254,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       now: now,
                       occurrences: occurrences,
                       tags: tagMap,
+                      calendarColors: colorMap,
                       onOpen: (o) => openEventEditor(context, occurrence: o),
                       onMove: _move,
                       onCreateAt: (start) => openEventEditor(context, initialStart: start),

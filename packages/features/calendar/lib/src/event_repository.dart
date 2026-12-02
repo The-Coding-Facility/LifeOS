@@ -11,7 +11,7 @@ import 'model/recurrence.dart';
 ///
 /// Feldgruppen: `title`, `details` (Beschreibung, Ort), `time` (ganztägig,
 /// Beginn, Ende), `recurrence` (Regel, Ausnahmen), `tags`, `reminder`,
-/// `project`.
+/// `project`, `training_plan`, `calendar` (Google-Kalender).
 class EventRepository {
   EventRepository(this._db, this._recorder);
 
@@ -124,7 +124,52 @@ class EventRepository {
     'reminder': ['reminder_minutes', 'reminder_devices'],
     'project': ['project_id'],
     'training_plan': ['training_plan_id'],
+    'calendar': ['calendar_id'],
   };
+
+  /// Feldgruppe → Spalten, wie sie protokolliert werden.
+  static Map<String, List<String>> get fieldGroups => _groups;
+
+  /// Aktuelle Spalten von [id] (SQL-Namen) samt `deleted`, oder `null`,
+  /// wenn es die Zeile nie gab. Für den Abgleich mit Google.
+  Future<Map<String, Object?>?> columnsOf(String id) async {
+    final row = await (_db.select(_db.calendarEvents)..where((event) => event.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    return {..._columnsOfRow(row), 'deleted': row.deletedHlc != null};
+  }
+
+  /// Schreibt [groups] so, wie sie von außen kommen (Google): legt die
+  /// Zeile an, belebt einen gelöschten Termin wieder oder ändert nur die
+  /// Gruppen, die sich unterscheiden. Werte sind SQL-Spalten.
+  Future<void> writeSynced(String id, Map<String, Map<String, Object?>> groups) {
+    if (groups.isEmpty) return Future.value();
+    return _db.transaction(() async {
+      final writer = RecordWriter(_db, _recorder);
+      final row = await (_db.select(_db.calendarEvents)..where((event) => event.id.equals(id))).getSingleOrNull();
+      if (row == null) {
+        final given = {for (final group in groups.values) ...group};
+        await writer.insert(entity, _db.calendarEvents, id, groups, extra: {
+          if (!given.containsKey('title')) 'title': '',
+          if (!given.containsKey('start_at')) 'start_at': 0,
+          if (!given.containsKey('end_at')) 'end_at': 0,
+        });
+      } else if (row.deletedHlc != null) {
+        await writer.revive(entity, _db.calendarEvents, id, groups);
+      } else {
+        final existing = _columnsOfRow(row);
+        final changed = {
+          for (final MapEntry(key: group, value: values) in groups.entries)
+            if (values.entries.any((entry) => _differs(entry.value, existing[entry.key]))) group: values,
+        };
+        await writer.update(entity, _db.calendarEvents, id, changed);
+      }
+    });
+  }
+
+  static bool _differs(Object? a, Object? b) {
+    if (a is bool || b is bool) return (a == true) != (b == true);
+    return a != b;
+  }
 
   Future<String> _insert(EventDraft draft) async {
     final id = Ids.newId();
@@ -154,6 +199,7 @@ class EventRepository {
             reminderDevices: Value(columns['reminder_devices']! as String),
             projectId: Value(columns['project_id'] as String?),
             trainingPlanId: Value(columns['training_plan_id'] as String?),
+            calendarId: Value(columns['calendar_id'] as String?),
             createdAt: DateTime.now().toUtc().millisecondsSinceEpoch,
             createdBy: _recorder.deviceId,
             updatedHlc: hlc.pack(),
@@ -210,6 +256,8 @@ class EventRepository {
         trainingPlanId: values.containsKey('training_plan_id')
             ? Value(values['training_plan_id'] as String?)
             : const Value.absent(),
+        calendarId:
+            values.containsKey('calendar_id') ? Value(values['calendar_id'] as String?) : const Value.absent(),
         updatedHlc: Value(hlc.pack()),
         updatedBy: Value(_recorder.deviceId),
       ),
@@ -244,6 +292,7 @@ class EventRepository {
       ),
       'project_id': draft.projectId,
       'training_plan_id': draft.trainingPlanId,
+      'calendar_id': draft.calendarId,
     };
   }
 
@@ -261,6 +310,7 @@ class EventRepository {
         'reminder_devices': row.reminderDevices,
         'project_id': row.projectId,
         'training_plan_id': row.trainingPlanId,
+        'calendar_id': row.calendarId,
       };
 
   static String? _blankToNull(String? text) {
@@ -305,6 +355,7 @@ class EventRepository {
       reminderDevices: devices.isEmpty ? const [allDevices] : devices,
       projectId: row.projectId,
       trainingPlanId: row.trainingPlanId,
+      calendarId: row.calendarId,
     );
   }
 }

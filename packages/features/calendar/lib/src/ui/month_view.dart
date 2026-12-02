@@ -21,6 +21,7 @@ class MonthView extends StatelessWidget {
     required this.today,
     required this.occurrences,
     required this.tags,
+    this.calendarColors = const {},
     required this.onTapDay,
     required this.onOpen,
     required this.onDropOnDay,
@@ -32,6 +33,9 @@ class MonthView extends StatelessWidget {
   /// Vorkommen im sichtbaren Raster (42 Tage ab [monthGridStart]).
   final List<Occurrence> occurrences;
   final Map<String, TagItem> tags;
+
+  /// Kalender-ID → Farbe (ARGB) externer Kalender.
+  final Map<String, int> calendarColors;
   final ValueChanged<DateTime> onTapDay;
   final ValueChanged<Occurrence> onOpen;
   final void Function(Occurrence occurrence, DateTime day) onDropOnDay;
@@ -72,6 +76,7 @@ class MonthView extends StatelessWidget {
                             today: today,
                             occurrences: occurrences,
                             tags: tags,
+                            calendarColors: calendarColors,
                             onTap: onTapDay,
                             onOpen: onOpen,
                             onDrop: onDropOnDay,
@@ -95,6 +100,7 @@ class _DayCell extends StatelessWidget {
     required this.today,
     required this.occurrences,
     required this.tags,
+    this.calendarColors = const {},
     required this.onTap,
     required this.onOpen,
     required this.onDrop,
@@ -105,6 +111,9 @@ class _DayCell extends StatelessWidget {
   final DateTime today;
   final List<Occurrence> occurrences;
   final Map<String, TagItem> tags;
+
+  /// Kalender-ID → Farbe (ARGB) externer Kalender.
+  final Map<String, int> calendarColors;
   final ValueChanged<DateTime> onTap;
   final ValueChanged<Occurrence> onOpen;
   final void Function(Occurrence occurrence, DateTime day) onDrop;
@@ -169,7 +178,7 @@ class _DayCell extends StatelessWidget {
                               onTap: () => onOpen(occurrence),
                               child: EventChip(
                                 occurrence: occurrence,
-                                color: occurrenceColor(context, occurrence, tags),
+                                color: occurrenceColor(context, occurrence, tags, calendarColors: calendarColors),
                               ),
                             ),
                           ),

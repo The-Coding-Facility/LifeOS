@@ -116,4 +116,72 @@ void main() {
   test('leerer Titel wird abgelehnt', () {
     expect(() => repository.create(draft(title: '   ')), throwsArgumentError);
   });
+
+  group('Google-Kalender', () {
+    test('Kalender wird gespeichert und geändert', () async {
+      final id = await repository.create(
+        EventDraft(
+          title: 'Team',
+          start: DateTime(2026, 6, 1, 10),
+          end: DateTime(2026, 6, 1, 11),
+          calendarId: 'arbeit@group.calendar.google.com',
+        ),
+      );
+      expect((await repository.find(id))!.calendarId, 'arbeit@group.calendar.google.com');
+      final event = (await repository.find(id))!;
+      await repository.update(
+        id,
+        EventDraft(title: event.title, start: DateTime(2026, 6, 1, 10), end: DateTime(2026, 6, 1, 11)),
+      );
+      expect((await repository.find(id))!.calendarId, isNull);
+      final payload = jsonDecode((await log()).last.payload) as Map<String, dynamic>;
+      expect(payload.keys, ['calendar']);
+    });
+
+    test('komplexe Regel bleibt beim Ändern anderer Felder erhalten', () async {
+      const rule = Recurrence(freq: RecurrenceFreq.monthly, rrule: 'RRULE:FREQ=MONTHLY;BYDAY=2MO');
+      final id = await repository.create(draft(recurrence: rule));
+      final event = (await repository.find(id))!;
+      expect(event.recurrence!.isComplex, isTrue);
+      await repository.update(id, EventDraft.fromEvent(event).copyWith(title: 'Elternabend'));
+      final updated = (await repository.find(id))!;
+      expect(updated.title, 'Elternabend');
+      expect(updated.recurrence, rule);
+      final payload = jsonDecode((await log()).last.payload) as Map<String, dynamic>;
+      expect(payload.keys, ['title']);
+    });
+
+    test('writeSynced legt an, ändert nur Unterschiede und belebt Gelöschte', () async {
+      final start = DateTime.utc(2026, 7, 1, 8).millisecondsSinceEpoch;
+      await repository.writeSynced('g1', {
+        'title': {'title': 'Von Google'},
+        'time': {'all_day': false, 'start_at': start, 'end_at': start + 3600000},
+        'calendar': {'calendar_id': 'primary@example.com'},
+      });
+      var event = (await repository.find('g1'))!;
+      expect(event.title, 'Von Google');
+      expect(event.calendarId, 'primary@example.com');
+      expect(event.reminderDevices, [allDevices]);
+
+      final before = (await log()).length;
+      await repository.writeSynced('g1', {
+        'title': {'title': 'Von Google'},
+        'time': {'all_day': false, 'start_at': start, 'end_at': start + 7200000},
+      });
+      final payload = jsonDecode((await log()).last.payload) as Map<String, dynamic>;
+      expect((await log()).length, before + 1);
+      expect(payload.keys, ['time']);
+
+      await repository.delete('g1');
+      expect(await repository.find('g1'), isNull);
+      expect((await repository.columnsOf('g1'))!['deleted'], isTrue);
+      await repository.writeSynced('g1', {
+        'title': {'title': 'Wieder da'},
+      });
+      event = (await repository.find('g1'))!;
+      expect(event.title, 'Wieder da');
+      expect((await repository.columnsOf('g1'))!['deleted'], isFalse);
+      expect(await repository.columnsOf('unbekannt'), isNull);
+    });
+  });
 }

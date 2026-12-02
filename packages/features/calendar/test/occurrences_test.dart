@@ -137,5 +137,34 @@ void main() {
     expect(result.end, DateTime(2026, 6, 2, 20));
     expect(result.recurrence!.weekdays, {2, 4});
   });
-}
 
+  test('komplexe Regel: jeder 2. Montag im Monat, Ausnahmen gelten', () {
+    final event = CalendarEvent(
+      id: 'k',
+      title: 'Stammtisch',
+      start: DateTime(2026, 1, 12, 19).toUtc(),
+      end: DateTime(2026, 1, 12, 21).toUtc(),
+      recurrence: const Recurrence(freq: RecurrenceFreq.monthly, rrule: 'RRULE:FREQ=MONTHLY;BYDAY=2MO'),
+      exdates: const {'2026-03-09'},
+    );
+    final starts = expandOccurrences(event, DateTime(2026, 1, 1), DateTime(2026, 5, 1)).map((o) => o.start).toList();
+    expect(starts, [
+      DateTime(2026, 1, 12, 19),
+      DateTime(2026, 2, 9, 19),
+      DateTime(2026, 4, 13, 19),
+    ]);
+    expect(event.recurrence!.describe(), contains('Komplexe'));
+  });
+
+  test('komplexe Regel mit COUNT endet nach der Anzahl', () {
+    final event = CalendarEvent(
+      id: 'c',
+      title: 'Kurs',
+      start: DateTime(2026, 3, 2, 18).toUtc(),
+      end: DateTime(2026, 3, 2, 19).toUtc(),
+      recurrence: const Recurrence(freq: RecurrenceFreq.weekly, rrule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,TH;COUNT=3'),
+    );
+    final starts = expandOccurrences(event, DateTime(2026, 3, 9), DateTime(2026, 6, 1)).map((o) => o.start).toList();
+    expect(starts, [DateTime(2026, 3, 9, 18)]);
+  });
+}

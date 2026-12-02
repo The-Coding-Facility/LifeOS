@@ -17,6 +17,7 @@ class TimeGridView extends StatefulWidget {
     required this.now,
     required this.occurrences,
     required this.tags,
+    this.calendarColors = const {},
     required this.onOpen,
     required this.onMove,
     required this.onCreateAt,
@@ -27,6 +28,9 @@ class TimeGridView extends StatefulWidget {
   final DateTime now;
   final List<Occurrence> occurrences;
   final Map<String, TagItem> tags;
+
+  /// Kalender-ID → Farbe (ARGB) externer Kalender.
+  final Map<String, int> calendarColors;
   final ValueChanged<Occurrence> onOpen;
   final void Function(Occurrence occurrence, DateTime newStart) onMove;
   final ValueChanged<DateTime> onCreateAt;
@@ -120,7 +124,7 @@ class _TimeGridViewState extends State<TimeGridView> {
                                 occurrence: o,
                                 child: GestureDetector(
                                   onTap: () => widget.onOpen(o),
-                                  child: EventChip(occurrence: o, color: occurrenceColor(context, o, widget.tags)),
+                                  child: EventChip(occurrence: o, color: occurrenceColor(context, o, widget.tags, calendarColors: widget.calendarColors)),
                                 ),
                               ),
                         ],
@@ -159,6 +163,7 @@ class _TimeGridViewState extends State<TimeGridView> {
                         now: widget.now,
                         occurrences: [for (final o in timed) if (o.coversDay(day)) o],
                         tags: widget.tags,
+                        calendarColors: widget.calendarColors,
                         onOpen: widget.onOpen,
                         onMove: widget.onMove,
                         onCreateAt: widget.onCreateAt,
@@ -189,6 +194,7 @@ class _DayColumn extends StatelessWidget {
     required this.now,
     required this.occurrences,
     required this.tags,
+    this.calendarColors = const {},
     required this.onOpen,
     required this.onMove,
     required this.onCreateAt,
@@ -198,6 +204,9 @@ class _DayColumn extends StatelessWidget {
   final DateTime now;
   final List<Occurrence> occurrences;
   final Map<String, TagItem> tags;
+
+  /// Kalender-ID → Farbe (ARGB) externer Kalender.
+  final Map<String, int> calendarColors;
   final ValueChanged<Occurrence> onOpen;
   final void Function(Occurrence occurrence, DateTime newStart) onMove;
   final ValueChanged<DateTime> onCreateAt;
@@ -289,7 +298,7 @@ class _DayColumn extends StatelessWidget {
                         feedbackSize: Size(laneWidth - 2, item.height - 1),
                         child: _EventBlock(
                           occurrence: item.occurrence,
-                          color: occurrenceColor(context, item.occurrence, tags),
+                          color: occurrenceColor(context, item.occurrence, tags, calendarColors: calendarColors),
                           onTap: () => onOpen(item.occurrence),
                         ),
                       ),

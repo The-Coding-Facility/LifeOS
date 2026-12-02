@@ -58,5 +58,6 @@ EventDraft applyToSeries({
     reminderDevices: edited.reminderDevices,
     projectId: edited.projectId,
     trainingPlanId: edited.trainingPlanId,
+    calendarId: edited.calendarId,
   );
 }

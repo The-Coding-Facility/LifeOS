@@ -4,12 +4,20 @@ import 'package:lifeos_tags/lifeos_tags.dart';
 
 import '../occurrences.dart';
 
-/// Farbe eines Vorkommens: die des ersten bekannten Tags, sonst Primärfarbe.
-Color occurrenceColor(BuildContext context, Occurrence occurrence, Map<String, TagItem> tags) {
+/// Farbe eines Vorkommens: die des ersten bekannten Tags, sonst die seines
+/// Google-Kalenders, sonst Primärfarbe.
+Color occurrenceColor(
+  BuildContext context,
+  Occurrence occurrence,
+  Map<String, TagItem> tags, {
+  Map<String, int> calendarColors = const {},
+}) {
   for (final id in occurrence.event.tagIds) {
     final tag = tags[id];
     if (tag != null) return tagColor(tag.colorIndex);
   }
+  final calendarColor = calendarColors[occurrence.event.calendarId];
+  if (calendarColor != null) return Color(calendarColor);
   return Theme.of(context).colorScheme.primary;
 }
 

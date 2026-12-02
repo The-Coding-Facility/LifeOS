@@ -69,6 +69,9 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
   List<String> _devices = [allDevices];
   String? _projectId;
   String? _trainingPlanId;
+  String? _calendarId;
+  var _calendarChosen = false;
+  Recurrence? _complexRule;
   var _saving = false;
 
   CalendarEvent? get _event => widget.occurrence?.event;
@@ -87,7 +90,11 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
       _start = draft.start;
       _end = draft.end;
       final recurrence = draft.recurrence;
-      if (recurrence != null) {
+      _calendarId = draft.calendarId;
+      _calendarChosen = true;
+      if (recurrence != null && recurrence.isComplex) {
+        _complexRule = recurrence;
+      } else if (recurrence != null) {
         _freq = recurrence.freq;
         _interval = recurrence.interval;
         _weekdays = {...recurrence.weekdays};
@@ -119,14 +126,22 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
     super.dispose();
   }
 
-  Recurrence? get _recurrence => _freq == null
-      ? null
-      : Recurrence(
+  Recurrence? get _recurrence => _complexRule ??
+      (_freq == null
+          ? null
+          : Recurrence(
           freq: _freq!,
           interval: _interval,
           weekdays: _freq == RecurrenceFreq.weekly ? _weekdays : const {},
           until: _until,
-        );
+        ));
+
+  /// Gewählter Kalender; bei neuen Terminen ohne Auswahl der Standard,
+  /// sofern er beschreibbar ist.
+  String? _effectiveCalendarId(List<CalendarSource> writable, String? fallback) {
+    if (_calendarChosen) return _calendarId;
+    return writable.any((source) => source.id == fallback) ? fallback : null;
+  }
 
   EventDraft _draft() => EventDraft(
         title: _title.text,
@@ -142,6 +157,13 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
         reminderDevices: _devices.isEmpty ? const [allDevices] : _devices,
         projectId: _projectId,
         trainingPlanId: _trainingPlanId,
+        calendarId: _effectiveCalendarId(
+          [
+            for (final source in ref.read(calendarSourcesProvider).value ?? const <CalendarSource>[])
+              if (source.writable) source,
+          ],
+          ref.read(defaultCalendarIdProvider).value,
+        ),
       );
 
   void _showMessage(String text) {
@@ -268,6 +290,12 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
     final projects = ref.watch(projectChoicesProvider).value ?? const <ProjectChoice>[];
     final plans = ref.watch(trainingPlanChoicesProvider).value ?? const <TrainingPlanChoice>[];
     final startTraining = ref.watch(startTrainingProvider);
+    final sources = ref.watch(calendarSourcesProvider).value ?? const <CalendarSource>[];
+    final writableSources = [for (final source in sources) if (source.writable) source];
+    final defaultCalendar = ref.watch(defaultCalendarIdProvider).value;
+    final calendarId = _effectiveCalendarId(writableSources, defaultCalendar);
+    final eventSource = [for (final source in sources) if (source.id == _event?.calendarId) source].firstOrNull;
+    final readOnly = eventSource != null && !eventSource.writable;
     final savedPlanId = widget.occurrence?.event.trainingPlanId;
     final allSelected = _devices.contains(allDevices);
 
@@ -308,14 +336,24 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
               icon: const Icon(Icons.play_arrow),
               label: const Text('Training starten'),
             ),
-          if (!_isNew)
+          if (!_isNew && !readOnly)
             IconButton(tooltip: 'Löschen', icon: const Icon(Icons.delete_outline), onPressed: _delete),
-          TextButton(onPressed: _saving ? null : _save, child: const Text('Speichern')),
+          if (!readOnly) TextButton(onPressed: _saving ? null : _save, child: const Text('Speichern')),
         ],
       ),
-      body: ListView(
+      body: AbsorbPointer(
+        absorbing: readOnly,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (readOnly)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: Text('Aus „${eventSource!.name}“'),
+                subtitle: const Text('Diesen Kalender darfst du bei Google nur lesen.'),
+              ),
+            ),
           TextField(
             controller: _title,
             autofocus: _isNew,
@@ -352,6 +390,25 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
             maxLines: 6,
             decoration: const InputDecoration(labelText: 'Beschreibung'),
           ),
+          if (writableSources.isNotEmpty || calendarId != null) ...[
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String?>(
+              key: ValueKey('kalender-$calendarId'),
+              initialValue: calendarId,
+              decoration: const InputDecoration(labelText: 'Kalender', prefixIcon: Icon(Icons.calendar_month)),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('LifeOS (nur deine Geräte)')),
+                for (final source in writableSources)
+                  DropdownMenuItem<String?>(value: source.id, child: Text(source.name)),
+                if (calendarId != null && !writableSources.any((source) => source.id == calendarId))
+                  DropdownMenuItem<String?>(value: calendarId, child: Text(eventSource?.name ?? 'Google-Kalender')),
+              ],
+              onChanged: (value) => setState(() {
+                _calendarId = value;
+                _calendarChosen = true;
+              }),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('Tags', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -393,6 +450,14 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
             ),
           ],
           const SizedBox(height: 16),
+          if (_complexRule != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.repeat),
+              title: Text(_complexRule!.describe()),
+              subtitle: const Text('Diese Regel kann LifeOS anzeigen, aber nicht ändern.'),
+            )
+          else
           DropdownButtonFormField<RecurrenceFreq?>(
             initialValue: _freq,
             decoration: const InputDecoration(labelText: 'Wiederholen', prefixIcon: Icon(Icons.repeat)),
@@ -512,6 +577,7 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
             ),
           ],
         ],
+      ),
       ),
     );
   }

@@ -21,6 +21,7 @@ dependencies:
     path: ../../persistence
   lifeos_tags:
     path: ../tags
+  rrule: ^0.2.18
 
 dev_dependencies:
   flutter_test:
