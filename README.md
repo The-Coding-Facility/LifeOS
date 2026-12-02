@@ -139,8 +139,8 @@ packages/persistence/       Drift-Datenbank, Verschlüsselung, Änderungsprotoko
 packages/sync/              Zusammenführen, Verschlüsselung, Server, Client, Kopplung
 packages/security/          PIN, Wiederherstellungscode, App-Sperre, Schlüsselspeicher
 packages/design_system/     Theme, adaptive Navigation, gemeinsame Bausteine
-packages/features/tasks/    Modul Aufgaben
-packages/features/notes/    Modul Notizen
+packages/features/…/        Module (Aufgaben, Notizen, Kalender, Finanzen, Küche, Lernen, Sport, Wecker, …)
+packages/features/google_calendar/  Google Kalender: Anmeldung, Abgleich, Einstellungen
 installer/lifeos.iss        Windows-Installer (Inno Setup)
 tool/                       Vorbereiten, Testen, Bauen
 .github/workflows/          Automatischer Build von .exe und .apk
