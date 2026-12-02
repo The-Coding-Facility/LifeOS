@@ -19,6 +19,8 @@ class ConflictItem {
     required this.current,
     required this.detectedAt,
     required this.recordExists,
+    this.currentLabel = 'Angezeigt',
+    this.otherLabel = 'Andere Version',
   });
 
   final String id;
@@ -44,7 +46,16 @@ class ConflictItem {
 
   /// `false`, wenn der Eintrag inzwischen gelöscht ist.
   final bool recordExists;
+
+  /// Beschriftung der angezeigten Version, z. B. „Google-Version“.
+  final String currentLabel;
+
+  /// Beschriftung der anderen Version.
+  final String otherLabel;
 }
+
+/// Kennzeichen in `losing_hlc`/`winning_hlc` für Fassungen von Google.
+const String googleConflictMarker = 'google:';
 
 /// Lesbare Namen für Tabellen und ihre Titelspalte.
 const _entities = <String, (String label, String? titleColumn)>{
@@ -77,6 +88,9 @@ const _entities = <String, (String label, String? titleColumn)>{
   'blobs': ('Datei', 'name'),
   'meal_plan_entries': ('Essensplan', 'date'),
   'dashboard_layouts': ('Übersicht', 'id'),
+  'google_config': ('Google-Einstellung', null),
+  'google_calendars': ('Google-Kalender', 'name'),
+  'google_links': ('Google-Verknüpfung', null),
 };
 
 /// Lesbare Namen der Feldgruppen; unbekannte bleiben, wie sie sind.
@@ -137,6 +151,13 @@ const _groups = <String, String>{
   'weight': 'Gewicht',
   'plan': 'Tag und Mahlzeit',
   'meal': 'Gericht',
+  'calendar': 'Kalender',
+  'client': 'Zugangsdaten',
+  'defaults': 'Standard-Kalender',
+  'state': 'Verbindung',
+  'upload': 'Übernahme',
+  'info': 'Angaben',
+  'selected': 'Auswahl',
 };
 
 /// Konflikte anzeigen und auflösen. Eine Entscheidung ist ein normaler
@@ -193,6 +214,8 @@ class ConflictRepository {
             variables: [Variable<String>(recordId)],
           ).getSingleOrNull();
     final exists = row != null && row.data['deleted_hlc'] == null;
+    final googleLost = '${data['losing_hlc']}'.startsWith(googleConflictMarker);
+    final googleWon = '${data['winning_hlc']}'.startsWith(googleConflictMarker);
     final title = titleColumn == null ? '' : '${row?.data[titleColumn] ?? ''}'.trim();
     return ConflictItem(
       id: data['id'] as String,
@@ -209,6 +232,8 @@ class ConflictRepository {
       },
       detectedAt: DateTime.fromMillisecondsSinceEpoch(data['created_at'] as int, isUtc: true).toLocal(),
       recordExists: exists,
+      currentLabel: googleWon ? 'Google-Version' : (googleLost ? 'LifeOS-Version' : 'Angezeigt'),
+      otherLabel: googleLost ? 'Google-Version' : (googleWon ? 'LifeOS-Version' : 'Andere Version'),
     );
   }
 

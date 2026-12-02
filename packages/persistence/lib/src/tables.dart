@@ -199,6 +199,9 @@ class CalendarEvents extends Table with SyncColumns {
   /// Trainingsplan, der mit dem Termin gestartet werden kann (seit Schema 6).
   TextColumn get trainingPlanId => text().nullable()();
 
+  /// Google-Kalender, in dem der Termin liegt; leer = nur LifeOS (seit Schema 10).
+  TextColumn get calendarId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -612,6 +615,70 @@ class MealPlanEntries extends Table with SyncColumns {
 class DashboardLayouts extends Table with SyncColumns {
   TextColumn get id => text()();
   TextColumn get tiles => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Einstellungen der Google-Anbindung, eine Zeile mit der ID `google`.
+/// Tokens liegen nie hier, sondern im Schlüsselspeicher des Geräts.
+@DataClassName('GoogleConfigRow')
+class GoogleConfig extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get clientId => text().withDefault(const Constant(''))();
+  TextColumn get clientSecret => text().withDefault(const Constant(''))();
+
+  /// Google-Kalender für neue Termine; leer = LifeOS.
+  TextColumn get defaultCalendarId => text().nullable()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+
+  /// Wurde schon gefragt, ob bisherige Termine zu Google sollen?
+  BoolColumn get uploadAsked => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Google-Kalender des Kontos. ID = Google-Kalender-ID.
+/// `access_role`: `owner`, `writer`, `reader`, `freeBusyReader`.
+@DataClassName('GoogleCalendarRow')
+class GoogleCalendars extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+
+  /// Farbe als `#rrggbb`.
+  TextColumn get color => text().withDefault(const Constant(''))();
+  TextColumn get accessRole => text().withDefault(const Constant('reader'))();
+  TextColumn get timeZone => text().withDefault(const Constant(''))();
+  BoolColumn get isPrimary => boolean().withDefault(const Constant(false))();
+
+  /// In LifeOS anzeigen und abgleichen.
+  BoolColumn get selected => boolean().withDefault(const Constant(false))();
+
+  /// Zeitpunkt des letzten Einschaltens (ms); ändert sich, damit Geräte
+  /// nach erneutem Einschalten alles neu abrufen.
+  IntColumn get selectedSince => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Verknüpfung eines lokalen Termins mit einem Google-Event.
+/// ID = lokale Termin-ID. `base`: JSON des zuletzt abgeglichenen Stands.
+@DataClassName('GoogleLinkRow')
+class GoogleLinks extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get calendarId => text().withDefault(const Constant(''))();
+  TextColumn get googleId => text().withDefault(const Constant(''))();
+  TextColumn get etag => text().withDefault(const Constant(''))();
+  TextColumn get base => text().withDefault(const Constant('{}'))();
+
+  /// Bei Ausnahmen einer Serie: Google-ID der Serie und ursprünglicher Tag.
+  TextColumn get seriesGoogleId => text().nullable()();
+  TextColumn get originalDate => text().nullable()();
+
+  /// Googles Änderungszeit (ms).
+  IntColumn get updated => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};

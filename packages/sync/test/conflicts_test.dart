@@ -44,6 +44,25 @@ void main() {
     expect(conflict.other, {'title': 'Termin 14 Uhr'});
     expect(conflict.current, {'title': 'Termin 15 Uhr'});
     expect(conflict.recordExists, isTrue);
+    expect(conflict.currentLabel, 'Angezeigt');
+    expect(conflict.otherLabel, 'Andere Version');
+  });
+
+  test('Konflikte mit Google tragen passende Beschriftungen', () async {
+    final id = await pc.createTask('Zahnarzt');
+    final repository = ConflictRepository(pc.db, pc.recorder);
+    Future<void> add(String conflictId, String losing, String winning) => pc.db.customStatement(
+          'INSERT INTO sync_conflicts (id, entity, record_id, field_group, losing_values, losing_hlc, '
+          'winning_hlc, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [conflictId, 'tasks', id, 'title', '{"title":"Alt"}', losing, winning, 1],
+        );
+    await add('g1', '${googleConflictMarker}etag1', 'hlc');
+    await add('g2', 'hlc', '${googleConflictMarker}etag2');
+    final open = {for (final item in await repository.watchOpen().first) item.id: item};
+    expect(open['g1']!.otherLabel, 'Google-Version');
+    expect(open['g1']!.currentLabel, 'LifeOS-Version');
+    expect(open['g2']!.otherLabel, 'LifeOS-Version');
+    expect(open['g2']!.currentLabel, 'Google-Version');
   });
 
   test('andere Version übernehmen gilt auf beiden Geräten', () async {

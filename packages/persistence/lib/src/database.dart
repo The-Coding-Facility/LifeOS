@@ -47,6 +47,9 @@ part 'database.g.dart';
     ConflictDecisions,
     MealPlanEntries,
     DashboardLayouts,
+    GoogleConfig,
+    GoogleCalendars,
+    GoogleLinks,
   ],
 )
 class LifeosDatabase extends _$LifeosDatabase {
@@ -62,8 +65,10 @@ class LifeosDatabase extends _$LifeosDatabase {
   /// Version 7: Wecker und Dateien (eigene Wecktöne).
   /// Version 8: Entscheidungen zu Konflikten.
   /// Version 9: Wochen-Essensplan, Anordnung der Übersicht.
+  /// Version 10: Google Kalender (Kalender am Termin, Einstellungen,
+  /// Kalenderliste, Verknüpfungen).
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -130,6 +135,14 @@ class LifeosDatabase extends _$LifeosDatabase {
           if (from < 9) {
             await migrator.createTable(mealPlanEntries);
             await migrator.createTable(dashboardLayouts);
+          }
+          if (from < 10) {
+            if (from >= 3) {
+              await migrator.addColumn(calendarEvents, calendarEvents.calendarId);
+            }
+            await migrator.createTable(googleConfig);
+            await migrator.createTable(googleCalendars);
+            await migrator.createTable(googleLinks);
           }
         },
         beforeOpen: (details) async {

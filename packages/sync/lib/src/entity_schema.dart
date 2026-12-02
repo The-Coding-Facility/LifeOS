@@ -75,6 +75,7 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
       'reminder': ['reminder_minutes', 'reminder_devices'],
       'project': ['project_id'],
       'training_plan': ['training_plan_id'],
+      'calendar': ['calendar_id'],
     },
   ),
   'finance_entries': EntitySchema(
@@ -358,6 +359,31 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
     groups: const {
       'name': ['name'],
       'target': ['target_cents', 'target_date'],
+    },
+  ),
+  'google_config': EntitySchema(
+    table: 'google_config',
+    tableOf: (db) => db.googleConfig,
+    groups: const {
+      'client': ['client_id', 'client_secret'],
+      'defaults': ['default_calendar_id'],
+      'state': ['enabled'],
+      'upload': ['upload_asked'],
+    },
+  ),
+  'google_calendars': EntitySchema(
+    table: 'google_calendars',
+    tableOf: (db) => db.googleCalendars,
+    groups: const {
+      'info': ['name', 'color', 'access_role', 'time_zone', 'is_primary'],
+      'selected': ['selected', 'selected_since'],
+    },
+  ),
+  'google_links': EntitySchema(
+    table: 'google_links',
+    tableOf: (db) => db.googleLinks,
+    groups: const {
+      'link': ['calendar_id', 'google_id', 'etag', 'base', 'series_google_id', 'original_date', 'updated'],
     },
   ),
 };

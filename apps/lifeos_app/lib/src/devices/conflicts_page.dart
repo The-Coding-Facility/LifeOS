@@ -124,8 +124,8 @@ class _ConflictCardState extends ConsumerState<_ConflictCard> {
           children: [
             Text('${item.entityLabel} „${item.title}“ – ${item.groupLabel}', style: theme.textTheme.titleSmall),
             Text('Erkannt ${formatDateTime(item.detectedAt)}', style: theme.textTheme.bodySmall),
-            version('Angezeigt', describeConflictValues(item.current), highlight: true),
-            version('Andere Version', describeConflictValues(item.other)),
+            version(item.currentLabel, describeConflictValues(item.current), highlight: true),
+            version(item.otherLabel, describeConflictValues(item.other)),
             if (!item.recordExists)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -138,11 +138,15 @@ class _ConflictCardState extends ConsumerState<_ConflictCard> {
               children: [
                 FilledButton.tonal(
                   onPressed: _busy || !item.recordExists ? null : () => _decide(repository.takeOther),
-                  child: const Text('Andere übernehmen'),
+                  child: Text(item.otherLabel == 'Andere Version' ? 'Andere übernehmen' : '${item.otherLabel} übernehmen'),
                 ),
                 OutlinedButton(
                   onPressed: _busy ? null : () => _decide(repository.keepCurrent),
-                  child: Text(item.recordExists ? 'Angezeigte behalten' : 'Erledigt'),
+                  child: Text(
+                    !item.recordExists
+                        ? 'Erledigt'
+                        : (item.currentLabel == 'Angezeigt' ? 'Angezeigte behalten' : '${item.currentLabel} behalten'),
+                  ),
                 ),
               ],
             ),
