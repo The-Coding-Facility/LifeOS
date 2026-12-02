@@ -5,6 +5,7 @@ import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_dashboard/lifeos_dashboard.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
+import 'package:lifeos_google_calendar/lifeos_google_calendar.dart';
 import 'package:lifeos_habits/lifeos_habits.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
 import 'package:lifeos_learning/lifeos_learning.dart';
@@ -19,6 +20,7 @@ import 'src/alarms/alarm_extras.dart';
 import 'src/app.dart';
 import 'src/app_providers.dart';
 import 'src/bootstrap.dart';
+import 'src/google/google_platform.dart';
 import 'src/startup_error_app.dart';
 
 Future<void> main() async {
@@ -96,12 +98,32 @@ Future<void> main() async {
         deviceChoicesProvider.overrideWith(
           (ref) => deviceChoicesStream(services.sync, services.recorder.deviceId),
         ),
+        googleSyncProvider.overrideWithValue(services.google),
+        googleBrowserProvider.overrideWithValue(launchInBrowser),
+        calendarSourcesProvider.overrideWith(
+          (ref) => Stream.value(
+            googleCalendarSources(
+              ref.watch(googleSetupProvider).value,
+              ref.watch(googleCalendarsProvider).value ?? const <GoogleCalendarInfo>[],
+            ),
+          ),
+        ),
+        defaultCalendarIdProvider.overrideWith((ref) {
+          final setup = ref.watch(googleSetupProvider).value;
+          return Stream.value(setup != null && setup.enabled ? setup.defaultCalendarId : null);
+        }),
+        calendarSyncActionProvider.overrideWith((ref) {
+          final setup = ref.watch(googleSetupProvider).value;
+          if (setup == null || !setup.enabled) return null;
+          return () => runGoogleSyncAndReport(services.google);
+        }),
       ],
       child: LifeosApp(
         lock: services.lock,
         onResume: () {
           services.sync.syncNow();
           services.finance.generateDueRecurring();
+          services.googleScheduler.trigger();
         },
       ),
     ),

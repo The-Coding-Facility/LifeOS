@@ -7,7 +7,10 @@ import 'package:lifeos_security/lifeos_security.dart';
 import 'app_providers.dart';
 import 'router.dart';
 
-/// Einstellungen: Sperre, Wiederherstellungscode, Gerät, Version.
+/// Angezeigte Version; gleich der Version in `pubspec.yaml`.
+const String appVersion = '0.10.0';
+
+/// Einstellungen: Sperre, Wiederherstellungscode, Gerät, Google, Version.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -104,11 +107,18 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.devices),
           ),
+          ListTile(
+            leading: const Icon(Icons.event_available_outlined),
+            title: const Text('Google Kalender'),
+            subtitle: const Text('Termine mit Google abgleichen, Kalender auswählen'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.google),
+          ),
           header('Über'),
           const ListTile(
             leading: Icon(Icons.info_outline),
-            title: Text('LifeOS 0.2.0 – Testversion'),
-            subtitle: Text('Aufgaben, Notizen, App-Sperre, Gerätekopplung und Sync im WLAN'),
+            title: Text('LifeOS $appVersion – Testversion'),
+            subtitle: Text('Lokaler Lebensplaner, Sync im WLAN, optional mit Google Kalender'),
           ),
         ],
       ),

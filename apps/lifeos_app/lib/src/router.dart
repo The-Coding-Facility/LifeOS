@@ -5,6 +5,7 @@ import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
+import 'package:lifeos_google_calendar/lifeos_google_calendar.dart';
 import 'package:lifeos_habits/lifeos_habits.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
 import 'package:lifeos_learning/lifeos_learning.dart';
@@ -42,6 +43,7 @@ abstract final class Routes {
   static const settings = '/einstellungen';
   static const devices = '/einstellungen/geraete';
   static const conflicts = '/einstellungen/konflikte';
+  static const google = '/einstellungen/google';
 
   static String note(String id) => '$notes/$id';
   static String project(String id) => '$projects/$id';
@@ -301,6 +303,10 @@ GoRouter buildRouter(AppLockController lock) {
                   GoRoute(
                     path: 'konflikte',
                     builder: (context, state) => const ConflictsPage(),
+                  ),
+                  GoRoute(
+                    path: 'google',
+                    builder: (context, state) => const GoogleSettingsPage(),
                   ),
                 ],
               ),

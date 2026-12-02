@@ -8,6 +8,7 @@ import 'package:lifeos_calendar/lifeos_calendar.dart';
 import 'package:lifeos_daily_report/lifeos_daily_report.dart';
 import 'package:lifeos_dashboard/lifeos_dashboard.dart';
 import 'package:lifeos_finance/lifeos_finance.dart';
+import 'package:lifeos_google_calendar/lifeos_google_calendar.dart';
 import 'package:lifeos_habits/lifeos_habits.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
 import 'package:lifeos_learning/lifeos_learning.dart';
@@ -26,6 +27,7 @@ import 'alarms/alarm_extras.dart';
 import 'alarms/alarm_platforms.dart';
 import 'alarms/alarm_scheduler.dart';
 import 'devices/lan_discovery.dart';
+import 'google/google_platform.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_sinks.dart';
 
@@ -58,6 +60,8 @@ class AppServices {
     required this.mealPlan,
     required this.dashboard,
     required this.reminders,
+    required this.google,
+    required this.googleScheduler,
   });
 
   final LifeosDatabase database;
@@ -93,6 +97,10 @@ class AppServices {
   /// `null`, wenn die Plattform keine Benachrichtigungen kann oder das
   /// Einrichten fehlschlug. Die App läuft dann ohne Erinnerungen.
   final ReminderService? reminders;
+
+  /// Abgleich mit Google Kalender; ohne Einrichtung untätig.
+  final GoogleCalendarSync google;
+  final GoogleSyncScheduler googleScheduler;
 
   /// Öffnet die verschlüsselte Datenbank und baut die Dienste auf.
   static Future<AppServices> open() async {
@@ -177,6 +185,15 @@ class AppServices {
     }
     final ringEffects = alarmScheduler == null ? null : RingEffects(alarmScheduler.ringing);
 
+    final google = GoogleCalendarSync(
+      store: GoogleStore(database, recorder),
+      events: events,
+      tokens: SecureGoogleTokenStore(),
+      http: IoGoogleHttp(),
+    );
+    await google.init();
+    final googleScheduler = GoogleSyncScheduler(google)..start();
+
     return AppServices._(
       database: database,
       recorder: recorder,
@@ -204,6 +221,8 @@ class AppServices {
       mealPlan: MealPlanRepository(database, recorder),
       dashboard: DashboardRepository(database, recorder),
       reminders: reminders,
+      google: google,
+      googleScheduler: googleScheduler,
     );
   }
 
