@@ -322,18 +322,37 @@ class GoogleCalendarSync {
   /// Übernimmt eine Google-Fassung. Lokale Änderungen, die gewinnen, lädt
   /// danach der Hochladen-Schritt hoch, weil sie vom Stand abweichen.
   Future<void> _applyRemote(GoogleCalendarInfo calendar, GoogleEventData event) async {
-    final link = await _store.linkByGoogleId(calendar.id, event.id);
+    final found = await _store.linkByGoogleId(calendar.id, event.id);
     if (event.cancelled) {
-      if (link != null) {
-        await _store.deleteLink(link.localId);
-        await _events.delete(link.localId);
+      if (found != null && !found.isCancelledInstance) {
+        await _store.deleteLink(found.localId);
+        await _events.delete(found.localId);
       }
-      if (event.isInstance) await _excludeInSeries(calendar.id, event);
+      if (event.isInstance) {
+        // Merker, damit die Serie den Tag auch nach späteren Änderungen auslässt.
+        await _store.saveLink(
+          GoogleLink(
+            localId: found?.localId ?? localEventIdFor(calendar.id, event.id),
+            calendarId: calendar.id,
+            googleId: event.id,
+            etag: event.etag,
+            base: const {
+              'cancelled': {'cancelled': true},
+            },
+            updated: event.updated,
+            seriesGoogleId: event.recurringEventId,
+            originalDate: event.originalDate,
+          ),
+        );
+        await _excludeInSeries(calendar.id, event);
+      }
       return;
     }
+    final link = found != null && !found.isCancelledInstance ? found : null;
     if (link != null && link.etag == event.etag) return;
 
-    final localId = link?.localId ?? localIdFromGoogleId(event.id) ?? localEventIdFor(calendar.id, event.id);
+    final localId =
+        found?.localId ?? localIdFromGoogleId(event.id) ?? localEventIdFor(calendar.id, event.id);
     final overrides = event.isInstance ? const <String>{} : await _store.overrideDates(calendar.id, event.id);
     final google = localGroupsFromPayload(event.payload, overrideDates: overrides);
     final local = await _events.columnsOf(localId);
@@ -406,6 +425,7 @@ class GoogleCalendarSync {
     final db = _store.db;
 
     for (final link in await _store.links()) {
+      if (link.isCancelledInstance) continue;
       final calendar = byId[link.calendarId];
       if (calendar == null) continue;
       final local = await _events.columnsOf(link.localId);
@@ -416,9 +436,15 @@ class GoogleCalendarSync {
           continue;
         }
         if (local['calendar_id'] != link.calendarId) {
-          // In einen anderen Kalender oder nach LifeOS verschoben.
+          // Verschoben: erst im neuen Kalender anlegen, dann im alten
+          // löschen. So sieht ein anderes Gerät den Termin nie nur gelöscht.
+          final target = byId[local['calendar_id']];
+          if (target != null && target.writable && link.seriesGoogleId == null) {
+            await _insert(api, target, link.localId, local);
+          } else {
+            await _store.deleteLink(link.localId);
+          }
           if (calendar.writable) await api.deleteEvent(calendar.id, link.googleId);
-          await _store.deleteLink(link.localId);
           continue;
         }
         if (!calendar.writable) continue;

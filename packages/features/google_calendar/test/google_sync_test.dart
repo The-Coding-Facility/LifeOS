@@ -297,10 +297,23 @@ void main() {
     });
     await pc.sync.run();
     expect((await pc.byTitle('Sport')).exdates, {'2026-12-08', '2026-12-15'});
+    expect(google.count('PATCH'), 0, reason: 'Google kennt die Absage schon');
+
+    // Spätere Änderung der Serie bei Google: beide Tage bleiben ausgelassen.
+    google.put(primary, {...google.event(primary, 'serie')!, 'summary': 'Sport am Abend', 'recurrence': ['RRULE:FREQ=WEEKLY;BYDAY=TU;COUNT=10']});
+    await pc.sync.run();
+    final series2 = await pc.byTitle('Sport am Abend');
+    expect(series2.exdates, {'2026-12-08', '2026-12-15'});
+    expect(google.count('PATCH'), 0);
+
+    // Lokal „nur dieser Termin löschen“ geht als EXDATE zu Google, ohne die Ausnahme-Tage.
+    await pc.events.excludeOccurrence(series2.id, '2026-12-22');
+    await pc.sync.run();
     final lines = (google.event(primary, 'serie')!['recurrence']! as List).cast<String>();
     final exdates = lines.where((line) => line.startsWith('EXDATE')).join();
-    expect(exdates, contains('20261215'));
+    expect(exdates, contains('20261222'));
     expect(exdates, isNot(contains('20261208')));
+    expect(exdates, isNot(contains('20261215')));
   });
 
   test('Kalender wechseln verschiebt bei Google; Abwählen löscht nie bei Google', () async {

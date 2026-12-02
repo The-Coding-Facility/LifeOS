@@ -99,6 +99,10 @@ class GoogleLink {
         originalDate: originalDate,
       );
 
+  /// Merker für einen bei Google abgesagten Einzeltermin einer Serie. Er
+  /// hat keinen lokalen Termin; die Serie lässt den Tag dauerhaft aus.
+  bool get isCancelledInstance => base?['cancelled'] != null;
+
   /// Nicht von LifeOS bearbeitbare Regelzeilen aus dem letzten Stand.
   List<String> get otherLines => [
         for (final line in (base?['recurrence']?['other'] as List? ?? const [])) '$line',
