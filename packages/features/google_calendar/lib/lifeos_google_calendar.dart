@@ -10,3 +10,5 @@ export 'src/http.dart';
 export 'src/oauth.dart';
 export 'src/google_store.dart';
 export 'src/google_sync.dart';
+export 'src/providers.dart';
+export 'src/ui/google_settings_page.dart';

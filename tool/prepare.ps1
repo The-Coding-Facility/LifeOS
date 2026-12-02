@@ -73,6 +73,26 @@ Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
     $text
 }
 
+# Android: Browser für die Google-Anmeldung öffnen dürfen (url_launcher,
+# Paketsichtbarkeit ab Android 11).
+Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
+    param($text)
+    if ($text -match 'LifeOS-Browser') { return $text }
+    $intent = @'
+        <!-- LifeOS-Browser -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+'@
+    if ($text -match '<queries>') {
+        $text.Replace('<queries>', "<queries>`n" + $intent)
+    }
+    else {
+        $text.Replace('</manifest>', "    <queries>`n" + $intent + "    </queries>`n</manifest>")
+    }
+}
+
 # Android: Core-Library-Desugaring (Pflicht für flutter_local_notifications)
 # und feste Release-Signatur, wenn die Umgebungsvariablen LIFEOS_KEYSTORE,
 # LIFEOS_KEYSTORE_PASSWORD, LIFEOS_KEY_ALIAS und LIFEOS_KEY_PASSWORD gesetzt

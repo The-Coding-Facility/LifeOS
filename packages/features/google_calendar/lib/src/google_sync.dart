@@ -244,6 +244,12 @@ class GoogleCalendarSync {
       final api = CalendarApi(_http, ({bool forceRefresh = false}) => _token(setup, forceRefresh: forceRefresh));
       final entries = await api.calendarList();
       await _store.upsertCalendars(entries);
+      if (!setup.uploadAsked && setup.defaultCalendarId == null) {
+        // Erste Einrichtung: neue Termine landen im Google-Hauptkalender.
+        for (final entry in entries) {
+          if (entry.primary && entry.writable) await _store.setDefaultCalendar(entry.id);
+        }
+      }
       final listed = {for (final entry in entries) entry.id};
       final calendars = [
         for (final calendar in await _store.calendars())
