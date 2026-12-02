@@ -191,7 +191,12 @@ class AppServices {
       tokens: SecureGoogleTokenStore(),
       http: IoGoogleHttp(),
     );
-    await google.init();
+    try {
+      await google.init();
+    } on Object catch (error, stackTrace) {
+      // Ein Problem mit Google darf den Start nie verhindern.
+      debugPrint('Google-Status nicht lesbar: $error\n$stackTrace');
+    }
     final googleScheduler = GoogleSyncScheduler(google)..start();
 
     return AppServices._(
