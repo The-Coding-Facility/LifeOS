@@ -41,6 +41,10 @@ class FakeGoogle implements GoogleHttp {
   /// Nächster Kalender-API-Aufruf antwortet mit diesem Status.
   int? failNextApiWith;
 
+  /// Wird vor jedem Aufruf gerufen, z. B. um ein anderes Gerät dazwischen
+  /// schreiben zu lassen.
+  void Function(String method, Uri url)? onRequest;
+
   FakeCalendar addCalendar(String id, {String name = 'Kalender', String accessRole = 'owner', bool primary = false}) =>
       calendars[id] = FakeCalendar(id, name: name, accessRole: accessRole, primary: primary);
 
@@ -74,6 +78,7 @@ class FakeGoogle implements GoogleHttp {
   @override
   Future<GoogleResponse> send(String method, Uri url, {Map<String, String> headers = const {}, String? body}) async {
     calls.add('$method ${url.path}');
+    onRequest?.call(method, url);
     if (url.host == 'oauth2.googleapis.com') return _oauth(url, body ?? '');
     if (headers['authorization'] != 'Bearer $accessToken') return _error(401, 'authError');
     final fail = failNextApiWith;

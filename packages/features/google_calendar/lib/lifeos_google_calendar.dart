@@ -8,3 +8,5 @@ export 'src/merge.dart';
 export 'src/api.dart';
 export 'src/http.dart';
 export 'src/oauth.dart';
+export 'src/google_store.dart';
+export 'src/google_sync.dart';
