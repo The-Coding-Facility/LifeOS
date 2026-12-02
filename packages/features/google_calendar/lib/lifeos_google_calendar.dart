@@ -5,3 +5,6 @@ library;
 export 'src/ids.dart';
 export 'src/mapping.dart';
 export 'src/merge.dart';
+export 'src/api.dart';
+export 'src/http.dart';
+export 'src/oauth.dart';
