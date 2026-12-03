@@ -74,6 +74,14 @@ Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
     $text
 }
 
+# Windows: local_auth_windows nutzt noch <experimental/coroutine>. Neuere
+# MSVC-Versionen brechen damit ab, wenn die Warnung nicht abgeschaltet ist.
+Update-TextFile (Join-Path $app 'windows/CMakeLists.txt') {
+    param($text)
+    if ($text -match 'LifeOS-Coroutine') { return $text }
+    $text.Replace('include(flutter/generated_plugins.cmake)', "# LifeOS-Coroutine`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)`ninclude(flutter/generated_plugins.cmake)")
+}
+
 # Android: local_auth (Fingerabdruck) braucht eine FragmentActivity.
 Get-ChildItem -Path (Join-Path $app 'android/app/src/main') -Recurse -Filter 'MainActivity.kt' | ForEach-Object {
     Update-TextFile $_.FullName {
