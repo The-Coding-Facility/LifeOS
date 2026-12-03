@@ -84,10 +84,10 @@ void main() {
     final repository = trash(pc);
     final seen = <int>[];
     final subscription = repository.watch().listen((groups) => seen.add(groups.length));
-    await pumpEventQueue();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
     pcClock = DateTime.utc(2026, 12, 2, 10).millisecondsSinceEpoch;
     await pc.deleteTask(a);
-    await pumpEventQueue();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
     await subscription.cancel();
     expect(seen.first, 0);
     expect(seen.last, 1);
