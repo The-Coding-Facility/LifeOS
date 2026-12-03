@@ -19,6 +19,8 @@ import 'dashboard_page.dart';
 import 'devices/conflicts_page.dart';
 import 'devices/devices_page.dart';
 import 'settings_page.dart';
+import 'backup/backup_page.dart';
+import 'trash_page.dart';
 
 /// Routen der App. Die App-Sperre entscheidet per Weiterleitung, ob
 /// Einrichtung, Sperrbildschirm oder Inhalt gezeigt wird.
@@ -44,6 +46,8 @@ abstract final class Routes {
   static const devices = '/einstellungen/geraete';
   static const conflicts = '/einstellungen/konflikte';
   static const google = '/einstellungen/google';
+  static const backup = '/einstellungen/sicherung';
+  static const trash = '/einstellungen/papierkorb';
 
   static String note(String id) => '$notes/$id';
   static String project(String id) => '$projects/$id';
@@ -126,7 +130,7 @@ GoRouter buildRouter(AppLockController lock) {
     routes: [
       GoRoute(
         path: Routes.setup,
-        builder: (context, state) => const PinSetupPage(),
+        builder: (context, state) => const SetupWithRestore(),
       ),
       GoRoute(
         path: Routes.lock,
@@ -307,6 +311,14 @@ GoRouter buildRouter(AppLockController lock) {
                   GoRoute(
                     path: 'google',
                     builder: (context, state) => const GoogleSettingsPage(),
+                  ),
+                  GoRoute(
+                    path: 'sicherung',
+                    builder: (context, state) => const BackupPage(),
+                  ),
+                  GoRoute(
+                    path: 'papierkorb',
+                    builder: (context, state) => const TrashPage(),
                   ),
                 ],
               ),

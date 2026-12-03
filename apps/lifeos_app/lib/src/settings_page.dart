@@ -6,9 +6,7 @@ import 'package:lifeos_security/lifeos_security.dart';
 
 import 'app_providers.dart';
 import 'router.dart';
-
-/// Angezeigte Version; gleich der Version in `pubspec.yaml`.
-const String appVersion = '0.10.0';
+import 'version.dart';
 
 /// Einstellungen: Sperre, Wiederherstellungscode, Gerät, Google, Version.
 class SettingsPage extends ConsumerWidget {
@@ -94,6 +92,22 @@ class SettingsPage extends ConsumerWidget {
             title: const Text('Neuen Wiederherstellungscode erzeugen'),
             onTap: () => _regenerateRecoveryCode(context, lock),
           ),
+          const _BiometricTile(),
+          header('Daten'),
+          ListTile(
+            leading: const Icon(Icons.save_alt),
+            title: const Text('Sicherung'),
+            subtitle: const Text('Verschlüsselt sichern, automatisch am PC, wiederherstellen'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.backup),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: const Text('Papierkorb'),
+            subtitle: const Text('Gelöschtes der letzten 30 Tage zurückholen'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.trash),
+          ),
           header('Dieses Gerät'),
           ListTile(
             leading: const Icon(Icons.devices_outlined),
@@ -122,6 +136,49 @@ class SettingsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Schalter „Mit Fingerabdruck/Windows Hello entsperren“, nur wenn das
+/// Gerät es kann.
+class _BiometricTile extends ConsumerStatefulWidget {
+  const _BiometricTile();
+
+  @override
+  ConsumerState<_BiometricTile> createState() => _BiometricTileState();
+}
+
+class _BiometricTileState extends ConsumerState<_BiometricTile> {
+  Future<bool>? _available;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(biometricAuthProvider);
+    if (auth == null) return const SizedBox.shrink();
+    final lock = ref.watch(appLockControllerProvider);
+    _available ??= auth.isAvailable();
+    return FutureBuilder<bool>(
+      future: _available,
+      builder: (context, snapshot) {
+        if (snapshot.data != true) return const SizedBox.shrink();
+        return ListenableBuilder(
+          listenable: lock,
+          builder: (context, _) => SwitchListTile(
+            secondary: const Icon(Icons.fingerprint),
+            title: Text('Mit ${auth.name} entsperren'),
+            subtitle: const Text('Die PIN funktioniert weiterhin'),
+            value: lock.biometricEnabled,
+            onChanged: (value) async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await lock.setBiometricEnabled(value, auth);
+              if (!ok) {
+                messenger.showSnackBar(SnackBar(content: Text('${auth.name} ließ sich nicht prüfen. Ist es eingerichtet?')));
+              }
+            },
+          ),
+        );
+      },
     );
   }
 }

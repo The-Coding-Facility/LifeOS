@@ -27,7 +27,9 @@ import 'alarms/alarm_extras.dart';
 import 'alarms/alarm_platforms.dart';
 import 'alarms/alarm_scheduler.dart';
 import 'devices/lan_discovery.dart';
+import 'backup/auto_backup_scheduler.dart';
 import 'google/google_platform.dart';
+import 'version.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_sinks.dart';
 
@@ -62,6 +64,10 @@ class AppServices {
     required this.reminders,
     required this.google,
     required this.googleScheduler,
+    required this.backup,
+    required this.autoBackup,
+    required this.autoBackupScheduler,
+    required this.trash,
   });
 
   final LifeosDatabase database;
@@ -102,6 +108,12 @@ class AppServices {
   final GoogleCalendarSync google;
   final GoogleSyncScheduler googleScheduler;
 
+  /// Sicherungen; die automatische nur am PC.
+  final BackupService backup;
+  final AutoBackup? autoBackup;
+  final AutoBackupScheduler? autoBackupScheduler;
+  final TrashRepository trash;
+
   /// Öffnet die verschlüsselte Datenbank und baut die Dienste auf.
   static Future<AppServices> open() async {
     final directory = await getApplicationSupportDirectory();
@@ -126,7 +138,14 @@ class AppServices {
     final lock = AppLockController(store: SecurityStore(LocalMetaStore(database)));
     await lock.init();
 
-    final files = BlobStore(Directory(p.join(directory.path, 'files')));
+    BlobCipher? fileCipher;
+    try {
+      fileCipher = AesGcmBlobCipher(await FileKeyStore().readOrCreate());
+    } on Object catch (error, stackTrace) {
+      // Ohne Schlüsselspeicher bleiben Bilder unverschlüsselt im App-Ordner.
+      debugPrint('Datei-Schlüssel nicht verfügbar: $error\n$stackTrace');
+    }
+    final files = BlobStore(Directory(p.join(directory.path, 'files')), cipher: fileCipher);
     final sync = await SyncService.create(
       db: database,
       recorder: recorder,
@@ -199,6 +218,12 @@ class AppServices {
     }
     final googleScheduler = GoogleSyncScheduler(google)..start();
 
+    final backup = BackupService(database, files, appVersion: appVersion);
+    final autoBackup = Platform.isWindows
+        ? AutoBackup(backup, SecureSecretValueStore('lifeos_backup_password_v1'))
+        : null;
+    final autoBackupScheduler = autoBackup == null ? null : (AutoBackupScheduler(autoBackup)..start());
+
     return AppServices._(
       database: database,
       recorder: recorder,
@@ -213,7 +238,7 @@ class AppServices {
       habits: HabitRepository(database, recorder),
       projects: ProjectRepository(database, recorder),
       ingredients: IngredientRepository(database, recorder),
-      recipes: RecipeRepository(database, recorder),
+      recipes: RecipeRepository(database, recorder, files: files),
       shopping: ShoppingRepository(database, recorder, finance),
       learning: LearningRepository(database, recorder),
       sport: SportRepository(database, recorder),
@@ -228,6 +253,10 @@ class AppServices {
       reminders: reminders,
       google: google,
       googleScheduler: googleScheduler,
+      backup: backup,
+      autoBackup: autoBackup,
+      autoBackupScheduler: autoBackupScheduler,
+      trash: TrashRepository(database, recorder),
     );
   }
 

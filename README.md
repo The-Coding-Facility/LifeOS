@@ -4,7 +4,7 @@ Lokaler Lebensplaner für Windows, Android und iOS. Alle Daten bleiben auf deine
 
 Die vollständige Architektur steht in [docs/architektur.md](docs/architektur.md).
 
-## Stand: Version 0.10.0 – Google Kalender
+## Stand: Version 0.11.0 – Sicherung, Papierkorb, Rezeptfotos, Fingerabdruck
 
 **Drin**
 
@@ -23,6 +23,10 @@ Die vollständige Architektur steht in [docs/architektur.md](docs/architektur.md
 - **Wecker:** Wochentage oder einmalig, Systemton, drei mitgelieferte Töne oder eigene Dateien (MP3, WAV, OGG, M4A bis 15 MB, kommen per Sync auf alle Geräte), Lautstärke, langsam lauter, Vibration, Schlummern. Je Gerät „klingeln“, „nur Meldung“ oder „aus“. Lichtwecken: Die Weckansicht geht vorher an und wird langsam heller. Kachel „Nächster Wecker“.
 - **Übersicht nach Wunsch:** Kacheln an- und ausschalten und sortieren („Übersicht anpassen“), getrennt für Handy und PC und synchronisiert. Neue Kennzahl-Kacheln: Ausgaben je Monat, Habit-Serien, Lernen, Sport-Fortschritt, Essen heute (am Handy anfangs ausgeblendet).
 - **Wochen-Essensplaner** (Küche → Wochenplan): Rezepte oder freie Texte auf Frühstück, Mittag, Abend und Snack, Nährwerte pro Tag, Zutaten der Woche mit einem Tipp auf die Einkaufsliste. Der Sport-Tracker übernimmt die geplanten Mahlzeiten eines Tages.
+- **Sicherung:** Einstellungen → Sicherung. Eine verschlüsselte Datei (`.lifeos`) mit allen Daten, Rezeptfotos und eigenen Tönen, geschützt mit einem eigenen Backup-Passwort (mindestens 10 Zeichen, Argon2id + XChaCha20-Poly1305). Am PC über „Speichern unter“, am Handy über den Teilen-Dialog. Am PC auf Wunsch automatisch jede Woche in einen Ordner (die letzten 4 bleiben). Wiederherstellen auf einem neuen Gerät gleich bei der Einrichtung.
+- **Papierkorb:** Gelöschtes der letzten 30 Tage zurückholen, auf allen Geräten. Was zusammen gelöscht wurde, kommt zusammen zurück.
+- **Rezeptfotos:** ein Foto pro Rezept (Kamera, Galerie oder Datei), verkleinert, verschlüsselt gespeichert und per WLAN übertragen.
+- **Entsperren per Fingerabdruck oder Windows Hello** (Schalter je Gerät, PIN bleibt möglich).
 - **Google Kalender (abschaltbar):** Termine in beide Richtungen abgleichen, beim Öffnen, alle 15 Minuten und per Knopf. Kalender auswählen (Nur-Lese-Kalender wie Feiertage werden nur angezeigt), pro Termin wählen, ob er nur in LifeOS bleibt oder in welchen Google-Kalender er geht. Keine Duplikate, auch nicht von zwei Geräten. Gleichzeitige Änderungen landen als „Google-Version“ unter Konflikte. Tags, Projekte, Erinnerungen und Trainingspläne bleiben in LifeOS. Einrichtung siehe unten.
 - **Geräte finden sich im WLAN von selbst** (mDNS). Kopplung per QR-Code (Handy scannt den Code am PC) oder über „Geräte in der Nähe“ plus Code. Ändert sich die IP-Adresse, findet LifeOS das Gerät wieder.
 - **Konfliktübersicht:** Gleichzeitige Änderungen auf zwei Geräten vergleichen und „Andere übernehmen“ oder „Angezeigte behalten“. Die Entscheidung gilt auf allen Geräten.
@@ -51,8 +55,8 @@ Am einfachsten baut GitHub die Dateien für dich. Du brauchst nur ein kostenlose
    ```
 3. Im Repository auf **Actions** klicken. Der Lauf „Build“ startet automatisch und dauert etwa 15 Minuten.
 4. Lauf anklicken, unten unter **Artifacts** liegen:
-   - `LifeOS-Windows-Installer` → enthält `LifeOS-Setup-0.10.0.exe`
-   - `LifeOS-Android-APK` → enthält `LifeOS-0.10.0.apk`
+   - `LifeOS-Windows-Installer` → enthält `LifeOS-Setup-0.11.0.exe`
+   - `LifeOS-Android-APK` → enthält `LifeOS-0.11.0.apk`
 
 Schlägt ein Schritt fehl, kopiere die rote Fehlermeldung aus dem Lauf und schick sie an Claude.
 
@@ -60,12 +64,12 @@ Schlägt ein Schritt fehl, kopiere die rote Fehlermeldung aus dem Lauf und schic
 
 **Windows**
 
-1. `LifeOS-Setup-0.10.0.exe` starten. Windows SmartScreen warnt, weil die Datei nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
+1. `LifeOS-Setup-0.11.0.exe` starten. Windows SmartScreen warnt, weil die Datei nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
 2. Der Installer fragt nach Admin-Rechten. Die braucht er nur für die Firewall-Freigabe der Synchronisation (nur aus dem eigenen Netz).
 
 **Android**
 
-1. `LifeOS-0.10.0.apk` aufs Handy kopieren (z. B. per USB, Mail an dich selbst oder Cloud-Ordner) und antippen.
+1. `LifeOS-0.11.0.apk` aufs Handy kopieren (z. B. per USB, Mail an dich selbst oder Cloud-Ordner) und antippen.
 2. Android fragt, ob die Quelle Apps installieren darf: erlauben.
 3. Hinweis: Ohne hinterlegten Signaturschlüssel (siehe unten) ist jede neue Version mit einem anderen Testschlüssel signiert. Dann vor einem Update die alte Version deinstallieren. Deine Daten kommen danach per Sync vom PC zurück.
 
@@ -127,7 +131,7 @@ Nur nötig, wenn du selbst am Code arbeiten willst.
    ```powershell
    powershell -ExecutionPolicy Bypass -File tool\setup.ps1          # vorbereiten und testen
    cd apps\lifeos_app; flutter run -d windows                      # starten
-   powershell -ExecutionPolicy Bypass -File tool\build-windows.ps1  # dist\LifeOS-Setup-0.10.0.exe
+   powershell -ExecutionPolicy Bypass -File tool\build-windows.ps1  # dist\LifeOS-Setup-0.11.0.exe
    ```
 
 ## Projektstruktur

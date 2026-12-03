@@ -49,7 +49,8 @@ Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
     foreach ($permission in @(
             '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
             '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />',
-            '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />'
+            '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />',
+            '<uses-permission android:name="android.permission.USE_BIOMETRIC" />'
         )) {
         $name = [regex]::Match($permission, 'android:name="([^"]+)"').Groups[1].Value
         if ($text -notmatch [regex]::Escape($name)) {
@@ -71,6 +72,14 @@ Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
         $text = $text.Replace('</application>', $receivers + '    </application>')
     }
     $text
+}
+
+# Android: local_auth (Fingerabdruck) braucht eine FragmentActivity.
+Get-ChildItem -Path (Join-Path $app 'android/app/src/main') -Recurse -Filter 'MainActivity.kt' | ForEach-Object {
+    Update-TextFile $_.FullName {
+        param($text)
+        $text.Replace('io.flutter.embedding.android.FlutterActivity', 'io.flutter.embedding.android.FlutterFragmentActivity').Replace(': FlutterActivity()', ': FlutterFragmentActivity()')
+    }
 }
 
 # Android: Browser für die Google-Anmeldung öffnen dürfen (url_launcher,

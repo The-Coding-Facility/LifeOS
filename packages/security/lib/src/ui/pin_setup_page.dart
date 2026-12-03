@@ -8,7 +8,10 @@ import 'recovery_code_view.dart';
 
 /// Ersteinrichtung: PIN festlegen, dann Wiederherstellungscode sichern.
 class PinSetupPage extends ConsumerStatefulWidget {
-  const PinSetupPage({super.key});
+  const PinSetupPage({super.key, this.onRestore});
+
+  /// Neues Gerät aus einer Sicherung einrichten; `null` = nicht anbieten.
+  final VoidCallback? onRestore;
 
   @override
   ConsumerState<PinSetupPage> createState() => _PinSetupPageState();
@@ -79,6 +82,14 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
             ),
             const SizedBox(height: 24),
             BusyButton(label: 'PIN festlegen', busy: _busy, onPressed: () => _submit(lock)),
+            if (widget.onRestore != null) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: _busy ? null : widget.onRestore,
+                icon: const Icon(Icons.restore),
+                label: const Text('Aus Sicherung wiederherstellen'),
+              ),
+            ],
           ],
         );
       },

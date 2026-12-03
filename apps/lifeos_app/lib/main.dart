@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_alarms/lifeos_alarms.dart';
@@ -21,6 +23,8 @@ import 'src/app.dart';
 import 'src/app_providers.dart';
 import 'src/bootstrap.dart';
 import 'src/google/google_platform.dart';
+import 'src/platform/local_biometric.dart';
+import 'src/platform/recipe_photo.dart';
 import 'src/startup_error_app.dart';
 
 Future<void> main() async {
@@ -98,6 +102,13 @@ Future<void> main() async {
         deviceChoicesProvider.overrideWith(
           (ref) => deviceChoicesStream(services.sync, services.recorder.deviceId),
         ),
+        backupServiceProvider.overrideWithValue(services.backup),
+        autoBackupProvider.overrideWithValue(services.autoBackup),
+        trashRepositoryProvider.overrideWithValue(services.trash),
+        recipeImagePickerProvider.overrideWithValue(pickRecipePhoto),
+        recipeCameraAvailableProvider.overrideWithValue(Platform.isAndroid || Platform.isIOS),
+        if (Platform.isAndroid || Platform.isWindows || Platform.isIOS)
+          biometricAuthProvider.overrideWithValue(LocalBiometricAuth()),
         googleSyncProvider.overrideWithValue(services.google),
         googleBrowserProvider.overrideWithValue(launchInBrowser),
         calendarSourcesProvider.overrideWith(
