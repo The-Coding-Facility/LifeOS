@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:lifeos_core/lifeos_core.dart';
 import 'package:lifeos_persistence/lifeos_persistence.dart';
@@ -146,11 +148,25 @@ class TrashRepository {
   }
 
   /// Aktueller Inhalt und jede Änderung.
-  Stream<List<TrashGroup>> watch() async* {
-    yield await load();
-    await for (final _ in _db.tableUpdates()) {
-      yield await load();
+  Stream<List<TrashGroup>> watch() {
+    late final StreamController<List<TrashGroup>> controller;
+    StreamSubscription<Object?>? updates;
+    Future<void> emit() async {
+      final groups = await load();
+      if (!controller.isClosed) controller.add(groups);
     }
+
+    controller = StreamController<List<TrashGroup>>(
+      onListen: () {
+        emit();
+        updates = _db.tableUpdates().listen((_) => emit());
+      },
+      onCancel: () {
+        // Nicht auf das Abmelden warten, damit Schließen nie hängt.
+        updates?.cancel();
+      },
+    );
+    return controller.stream;
   }
 
   /// Holt die ganze Gruppe zurück, auf allen Geräten.

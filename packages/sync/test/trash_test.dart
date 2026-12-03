@@ -60,6 +60,7 @@ void main() {
     final b = await pc.createTask('Nachsendeantrag');
     await phone.pullFrom(pc);
     pcClock = DateTime.utc(2026, 12, 2, 10).millisecondsSinceEpoch;
+    phoneClock = pcClock;
     await pc.deleteTask(a);
     await pc.deleteTask(b);
     await phone.pullFrom(pc);
