@@ -20,9 +20,15 @@ class BackupService {
   static const String lastBackupKey = 'backup.last';
 
   /// Gerätebezogene Werte, die nach dem Wiederherstellen nicht gelten:
-  /// Geräte-ID, Verbund der Kopplung, Google-Abgleich, automatische
-  /// Sicherung, Biometrie.
-  static const List<String> deviceKeys = ['device_id', 'sync.vault_id', 'sync.vault_key', 'security.biometric'];
+  /// Geräte-ID, Verbund der Kopplung, Gerätename, Google-Abgleich,
+  /// automatische Sicherung, Biometrie.
+  static const List<String> deviceKeys = [
+    'device_id',
+    'sync.vault_id',
+    'sync.vault_key',
+    'sync.device_name',
+    'security.biometric',
+  ];
   static const List<String> devicePrefixes = ['google.', 'backup.auto'];
 
   final LifeosDatabase db;

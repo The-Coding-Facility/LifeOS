@@ -47,6 +47,7 @@ void main() {
     final meta = LocalMetaStore(pc.db);
     await meta.set('device_id', 'alt');
     await meta.set('sync.vault_key', 'geheim');
+    await meta.set('sync.device_name', 'Mein PC');
     await meta.set('google.sync.ich', 'token');
     await meta.set('security.pin_hash', 'bleibt');
     await pc.db.into(pc.db.pairedDevices).insert(
@@ -74,6 +75,7 @@ void main() {
     final meta = LocalMetaStore(phone.db);
     expect(await meta.get('device_id'), isNull);
     expect(await meta.get('sync.vault_key'), isNull);
+    expect(await meta.get('sync.device_name'), isNull);
     expect(await meta.get('google.sync.ich'), isNull);
     expect(await meta.get('security.pin_hash'), 'bleibt');
     expect(await phone.db.select(phone.db.pairedDevices).get(), isEmpty);
