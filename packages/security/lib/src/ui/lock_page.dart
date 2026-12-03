@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_lock_controller.dart';
+import '../biometric.dart';
 import 'auth_layout.dart';
 
 /// Sperrbildschirm: PIN eingeben.
@@ -20,10 +21,30 @@ class _LockPageState extends ConsumerState<LockPage> {
   String? _error;
   bool _busy = false;
 
+  var _biometricAsked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Einmal von selbst fragen, sobald die Seite steht.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _biometric(auto: true));
+  }
+
   @override
   void dispose() {
     _pin.dispose();
     super.dispose();
+  }
+
+  Future<void> _biometric({bool auto = false}) async {
+    final auth = ref.read(biometricAuthProvider);
+    final lock = ref.read(appLockControllerProvider);
+    if (auth == null || !lock.biometricEnabled || _busy) return;
+    if (auto && _biometricAsked) return;
+    _biometricAsked = true;
+    setState(() => _busy = true);
+    await lock.unlockWithBiometrics(auth);
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _submit() async {
@@ -50,6 +71,7 @@ class _LockPageState extends ConsumerState<LockPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(biometricAuthProvider);
     return AuthLayout(
       title: 'LifeOS ist gesperrt',
       subtitle: 'Gib deine PIN ein.',
@@ -64,6 +86,14 @@ class _LockPageState extends ConsumerState<LockPage> {
         ),
         const SizedBox(height: 24),
         BusyButton(label: 'Entsperren', busy: _busy, onPressed: _submit),
+        if (auth != null && ref.watch(appLockControllerProvider).biometricEnabled) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _biometric,
+            icon: const Icon(Icons.fingerprint),
+            label: Text('Mit ${auth.name} entsperren'),
+          ),
+        ],
         const SizedBox(height: 8),
         TextButton(
           onPressed: _busy ? null : widget.onForgotPin,

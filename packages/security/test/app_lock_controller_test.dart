@@ -126,4 +126,64 @@ void main() {
     expect(restarted.state, AppLockState.locked);
     restarted.dispose();
   });
+
+  group('Biometrie', () {
+    test('Einschalten nur nach erfolgreicher Prüfung, danach Entsperren ohne PIN', () async {
+      await setUpUnlocked('123456');
+      final auth = _FakeBiometric();
+      auth.available = false;
+      expect(await lock.setBiometricEnabled(true, auth), isFalse);
+      auth.available = true;
+      auth.succeed = false;
+      expect(await lock.setBiometricEnabled(true, auth), isFalse);
+      expect(lock.biometricEnabled, isFalse);
+      auth.succeed = true;
+      expect(await lock.setBiometricEnabled(true, auth), isTrue);
+      expect(lock.biometricEnabled, isTrue);
+
+      lock.lockNow();
+      auth.succeed = false;
+      expect(await lock.unlockWithBiometrics(auth), isFalse);
+      expect(lock.state, AppLockState.locked);
+      auth.succeed = true;
+      expect(await lock.unlockWithBiometrics(auth), isTrue);
+      expect(lock.state, AppLockState.unlocked);
+
+      final restarted = AppLockController(
+        store: SecurityStore(LocalMetaStore(db)),
+        hasher: const PinHasher(memoryKb: 64, iterations: 1),
+        now: () => now,
+      );
+      addTearDown(restarted.dispose);
+      await restarted.init();
+      expect(restarted.biometricEnabled, isTrue);
+    });
+
+    test('ausgeschaltet entsperrt Biometrie nicht', () async {
+      await setUpUnlocked('123456');
+      lock.lockNow();
+      final auth = _FakeBiometric();
+      expect(await lock.unlockWithBiometrics(auth), isFalse);
+      expect(auth.asked, 0);
+      expect(lock.state, AppLockState.locked);
+    });
+  });
+}
+
+class _FakeBiometric implements BiometricAuth {
+  var available = true;
+  var succeed = true;
+  var asked = 0;
+
+  @override
+  String get name => 'Fingerabdruck';
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    asked++;
+    return succeed;
+  }
 }

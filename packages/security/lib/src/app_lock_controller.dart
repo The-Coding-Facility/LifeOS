@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'biometric.dart';
 import 'pin_hasher.dart';
 import 'recovery_code.dart';
 import 'security_store.dart';
@@ -77,11 +78,15 @@ class AppLockController extends ChangeNotifier {
   final Duration timeout;
 
   AppLockState _state = AppLockState.loading;
+  bool _biometricEnabled = false;
   String? _pendingRecoveryCode;
   DateTime _lastActivity = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
   Timer? _ticker;
 
   AppLockState get state => _state;
+
+  /// Entsperren per Biometrie ist auf diesem Gerät eingeschaltet.
+  bool get biometricEnabled => _biometricEnabled;
 
   /// Neuer Wiederherstellungscode, der noch bestätigt werden muss.
   String? get pendingRecoveryCode => _pendingRecoveryCode;
@@ -89,6 +94,7 @@ class AppLockController extends ChangeNotifier {
   /// Liest den gespeicherten Zustand und startet die Inaktivitätsprüfung.
   Future<void> init() async {
     final pin = await _store.readPin();
+    _biometricEnabled = await _store.readBiometric();
     _setState(pin == null ? AppLockState.needsSetup : AppLockState.locked);
     _ticker ??= Timer.periodic(const Duration(seconds: 15), (_) => checkInactivity());
   }
@@ -137,6 +143,31 @@ class AppLockController extends ChangeNotifier {
     final retryAfter = wait == Duration.zero ? null : now.add(wait);
     await _store.writeLockoutUntil(retryAfter);
     return UnlockWrongPin(failed, retryAfter);
+  }
+
+  /// Entsperrt per Biometrie, wenn sie eingeschaltet ist und der Nutzer
+  /// sich ausweist. Die PIN bleibt der Ausweichweg.
+  Future<bool> unlockWithBiometrics(BiometricAuth auth) async {
+    if (_state != AppLockState.locked || !_biometricEnabled) return false;
+    if (!await auth.authenticate('LifeOS entsperren')) return false;
+    if (_state != AppLockState.locked) return false;
+    await _clearFailures();
+    _lastActivity = _now();
+    _setState(AppLockState.unlocked);
+    return true;
+  }
+
+  /// Schaltet Biometrie ein (nur nach erfolgreicher Prüfung) oder aus.
+  /// `false`, wenn nichts eingerichtet ist oder die Prüfung scheitert.
+  Future<bool> setBiometricEnabled(bool enabled, BiometricAuth auth) async {
+    if (enabled) {
+      if (!await auth.isAvailable()) return false;
+      if (!await auth.authenticate('Entsperren mit ${auth.name} einschalten')) return false;
+    }
+    await _store.writeBiometric(enabled);
+    _biometricEnabled = enabled;
+    notifyListeners();
+    return true;
   }
 
   /// Wartezeit nach [failedAttempts] Fehlversuchen: ab dem 5. Versuch

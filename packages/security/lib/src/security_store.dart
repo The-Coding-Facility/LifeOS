@@ -13,6 +13,7 @@ class SecurityStore {
   static const String _recoveryHash = 'security.recovery_hash';
   static const String _failedAttempts = 'security.failed_attempts';
   static const String _lockoutUntil = 'security.lockout_until';
+  static const String _biometric = 'security.biometric';
 
   final LocalMetaStore _meta;
 
@@ -48,4 +49,10 @@ class SecurityStore {
   Future<void> writeLockoutUntil(DateTime? until) => until == null
       ? _meta.remove(_lockoutUntil)
       : _meta.set(_lockoutUntil, '${until.toUtc().millisecondsSinceEpoch}');
+
+  /// Entsperren per Biometrie auf diesem Gerät (nie synchronisiert).
+  Future<bool> readBiometric() async => await _meta.get(_biometric) == '1';
+
+  Future<void> writeBiometric(bool enabled) =>
+      enabled ? _meta.set(_biometric, '1') : _meta.remove(_biometric);
 }
