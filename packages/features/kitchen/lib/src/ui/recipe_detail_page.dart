@@ -7,6 +7,7 @@ import '../model.dart';
 import '../nutrition.dart';
 import '../providers.dart';
 import 'recipe_editor_page.dart';
+import 'recipe_image.dart';
 import 'recipes_tab.dart';
 
 /// Alle Details eines Rezepts.
@@ -47,6 +48,7 @@ class RecipeDetailPage extends ConsumerWidget {
     };
     final total = recipeNutrition(recipe, ingredients);
     final portion = perServing(total, recipe.servings);
+    final canPhoto = ref.watch(recipeImagePickerProvider) != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -72,6 +74,23 @@ class RecipeDetailPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (recipe.imageHash != null) ...[
+            GestureDetector(
+              onTap: canPhoto ? () => editRecipeImage(context, ref, recipe) : null,
+              child: RecipeImage(hash: recipe.imageHash!, height: 220),
+            ),
+            const SizedBox(height: 12),
+          ] else if (canPhoto) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => editRecipeImage(context, ref, recipe),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('Foto hinzufügen'),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,

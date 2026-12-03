@@ -7,6 +7,7 @@ import '../model.dart';
 import '../nutrition.dart';
 import '../providers.dart';
 import 'recipe_detail_page.dart';
+import 'recipe_image.dart';
 
 /// Setzt alle Zutaten von [recipe] auf die Einkaufsliste und meldet es.
 Future<void> addRecipeToShoppingList(BuildContext context, WidgetRef ref, Recipe recipe) async {
@@ -92,6 +93,7 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
             for (final recipe in visible)
               Card(
                 child: ListTile(
+                  leading: recipe.imageHash == null ? null : RecipeImage(hash: recipe.imageHash!, size: 48),
                   title: Text(recipe.title, style: theme.textTheme.titleMedium),
                   subtitle: Text(
                     [

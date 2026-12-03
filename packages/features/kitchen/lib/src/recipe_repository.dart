@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:lifeos_core/lifeos_core.dart';
@@ -9,14 +10,20 @@ import 'model.dart';
 /// Lesen und Schreiben von Rezepten.
 ///
 /// Feldgruppen: `title`, `details` (Minuten, Portionen), `tags`,
-/// `ingredients` (JSON-Liste), `preparation`.
+/// `ingredients` (JSON-Liste), `preparation`, `image` (Foto-Hash).
 class RecipeRepository {
-  RecipeRepository(this._db, this._recorder);
+  RecipeRepository(this._db, this._recorder, {this.files});
 
   static const String entity = 'recipes';
 
+  /// Endung der Fotos; sie sind immer JPEG.
+  static const String imageExtension = 'jpg';
+
   final LifeosDatabase _db;
   final ChangeRecorder _recorder;
+
+  /// Ablage der Fotos; `null` = Fotos nicht möglich (Tests).
+  final BlobStore? files;
 
   static const Map<String, List<String>> _groups = {
     'title': ['title'],
@@ -105,6 +112,50 @@ class RecipeRepository {
     });
   }
 
+  /// Setzt das Foto (JPEG, schon verkleinert). Die Datei wird wie Töne
+  /// per Hash an andere Geräte übertragen.
+  Future<void> setImage(String id, List<int> jpeg) async {
+    final store = files;
+    if (store == null) throw StateError('Fotos sind auf diesem Gerät nicht möglich.');
+    if (jpeg.isEmpty) throw ArgumentError('Das Bild ist leer.');
+    final hash = await store.save(jpeg, imageExtension);
+    final writer = RecordWriter(_db, _recorder);
+    await _db.transaction(() async {
+      final row = await (_db.select(_db.recipes)..where((r) => r.id.equals(id) & r.deletedHlc.isNull()))
+          .getSingleOrNull();
+      if (row == null) return;
+      final meta = {
+        'meta': {'name': row.title, 'kind': 'image', 'extension': imageExtension, 'size': jpeg.length},
+      };
+      final blob = await (_db.select(_db.blobs)..where((b) => b.id.equals(hash))).getSingleOrNull();
+      if (blob == null) {
+        await writer.insert('blobs', _db.blobs, hash, meta);
+      } else if (blob.deletedHlc != null) {
+        await writer.revive('blobs', _db.blobs, hash, meta);
+      }
+      if (row.imageHash != hash) {
+        await writer.update(entity, _db.recipes, id, {
+          'image': {'image_hash': hash},
+        });
+      }
+    });
+  }
+
+  /// Entfernt das Foto vom Rezept.
+  Future<void> removeImage(String id) {
+    return _db.transaction(() async {
+      final row = await (_db.select(_db.recipes)..where((r) => r.id.equals(id) & r.deletedHlc.isNull()))
+          .getSingleOrNull();
+      if (row == null || row.imageHash == null) return;
+      await RecordWriter(_db, _recorder).update(entity, _db.recipes, id, {
+        'image': {'image_hash': null},
+      });
+    });
+  }
+
+  /// Fotodaten (Klartext) oder `null`, solange die Datei noch fehlt.
+  Future<Uint8List?> imageBytes(String hash) async => files?.read(hash, imageExtension);
+
   Future<void> delete(String id) {
     return _db.transaction(() async {
       final row = await (_db.select(_db.recipes)..where((r) => r.id.equals(id) & r.deletedHlc.isNull()))
@@ -162,6 +213,7 @@ class RecipeRepository {
           if (RecipeIngredient.fromJson(item) case final ingredient?) ingredient,
       ],
       preparation: row.preparation,
+      imageHash: row.imageHash,
     );
   }
 }

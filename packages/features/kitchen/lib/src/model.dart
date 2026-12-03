@@ -71,6 +71,7 @@ class Recipe {
     this.tagIds = const [],
     this.ingredients = const [],
     this.preparation = '',
+    this.imageHash,
   });
 
   final String id;
@@ -82,6 +83,9 @@ class Recipe {
   final List<String> tagIds;
   final List<RecipeIngredient> ingredients;
   final String preparation;
+
+  /// SHA-256 des Fotos, `null` = kein Foto.
+  final String? imageHash;
 }
 
 /// Formularwerte eines Rezepts.

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lifeos_core/lifeos_core.dart';
@@ -42,4 +45,25 @@ final shoppingItemsProvider = StreamProvider<List<ShoppingItem>>(
 final mealPlanWeekProvider = StreamProvider.family<List<MealPlanEntry>, String>((ref, weekStartIso) {
   final start = parseIsoDate(weekStartIso);
   return ref.watch(mealPlanRepositoryProvider).watchRange(start, DateTime(start.year, start.month, start.day + 6));
+});
+
+/// Wählt ein Foto für ein Rezept und liefert es als verkleinertes JPEG,
+/// `null` bei Abbruch. [camera]: Kamera statt Galerie/Datei.
+typedef RecipeImagePicker = Future<List<int>?> Function({required bool camera});
+
+/// Bildauswahl der App; `null` = keine Fotos (Tests, ohne Plugin).
+final recipeImagePickerProvider = Provider<RecipeImagePicker?>((ref) => null);
+
+/// Ob die Kamera angeboten wird (nur am Handy).
+final recipeCameraAvailableProvider = Provider<bool>((ref) => false);
+
+/// Fotodaten je Hash; `null`, solange die Datei noch nicht übertragen ist.
+/// Fehlt die Datei noch, wird es nach einigen Sekunden erneut versucht.
+final recipeImageProvider = FutureProvider.family<Uint8List?, String>((ref, hash) async {
+  final bytes = await ref.watch(recipeRepositoryProvider).imageBytes(hash);
+  if (bytes == null) {
+    final timer = Timer(const Duration(seconds: 10), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  return bytes;
 });
