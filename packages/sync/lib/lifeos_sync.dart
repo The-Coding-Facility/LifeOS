@@ -13,4 +13,5 @@ export 'src/sync_errors.dart';
 export 'src/sync_protocol.dart';
 export 'src/sync_service.dart';
 export 'src/sync_settings.dart';
+export 'src/trash.dart';
 export 'src/transport.dart' show DeviceIdentity, SyncClient, SyncServer;
