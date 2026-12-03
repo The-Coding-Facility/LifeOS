@@ -42,6 +42,7 @@ void main() {
     await db.customSelect('SELECT project_id, training_plan_id FROM calendar_events').get();
     await db.customSelect('SELECT learning_area_id FROM notes').get();
     await db.customSelect('SELECT calendar_id FROM calendar_events').get();
+    await db.customSelect('SELECT image_hash FROM recipes').get();
   }
 
   /// Legt eine Datenbank im Stand von Schema [version] an (mit einer
@@ -62,10 +63,13 @@ void main() {
             updatedBy: 'a',
           ),
         );
-    for (final table in v10Tables) {
-      await db.customStatement('DROP TABLE $table');
+    await db.customStatement('ALTER TABLE recipes DROP COLUMN image_hash');
+    if (version <= 9) {
+      for (final table in v10Tables) {
+        await db.customStatement('DROP TABLE $table');
+      }
+      await db.customStatement('ALTER TABLE calendar_events DROP COLUMN calendar_id');
     }
-    await db.customStatement('ALTER TABLE calendar_events DROP COLUMN calendar_id');
     if (version <= 8) {
       for (final table in v9Tables) {
         await db.customStatement('DROP TABLE $table');
@@ -112,15 +116,15 @@ void main() {
     return file;
   }
 
-  test('neue Datenbank hat Schema 10 mit allen Tabellen', () async {
+  test('neue Datenbank hat Schema 11 mit allen Tabellen', () async {
     final db = LifeosDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 10);
+    expect(db.schemaVersion, 11);
     await expectTablesUsable(db);
   });
 
-  for (final version in [2, 3, 4, 5, 6, 7, 8, 9]) {
-    test('Datenbank mit Schema $version wird auf 10 gebracht', () async {
+  for (final version in [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    test('Datenbank mit Schema $version wird auf 11 gebracht', () async {
       final file = await databaseAtVersion(version);
       final upgraded = LifeosDatabase(NativeDatabase(file));
       addTearDown(upgraded.close);

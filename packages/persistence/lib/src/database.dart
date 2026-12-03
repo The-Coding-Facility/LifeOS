@@ -67,8 +67,9 @@ class LifeosDatabase extends _$LifeosDatabase {
   /// Version 9: Wochen-Essensplan, Anordnung der Übersicht.
   /// Version 10: Google Kalender (Kalender am Termin, Einstellungen,
   /// Kalenderliste, Verknüpfungen).
+  /// Version 11: Rezeptfoto.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +144,9 @@ class LifeosDatabase extends _$LifeosDatabase {
             await migrator.createTable(googleConfig);
             await migrator.createTable(googleCalendars);
             await migrator.createTable(googleLinks);
+          }
+          if (from < 11 && from >= 5) {
+            await migrator.addColumn(recipes, recipes.imageHash);
           }
         },
         beforeOpen: (details) async {

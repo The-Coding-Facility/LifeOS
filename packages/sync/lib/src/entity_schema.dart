@@ -171,6 +171,7 @@ final Map<String, EntitySchema> defaultEntitySchemas = {
       'tags': ['tag_ids'],
       'ingredients': ['ingredients'],
       'preparation': ['preparation'],
+      'image': ['image_hash'],
     },
   ),
   'shopping_items': EntitySchema(

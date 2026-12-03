@@ -352,6 +352,9 @@ class Recipes extends Table with SyncColumns {
   TextColumn get ingredients => text().withDefault(const Constant('[]'))();
   TextColumn get preparation => text().withDefault(const Constant(''))();
 
+  /// SHA-256 des Rezeptfotos (Datei in `blobs`), leer = kein Bild (seit Schema 11).
+  TextColumn get imageHash => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

@@ -158,6 +158,7 @@ const _groups = <String, String>{
   'upload': 'Übernahme',
   'info': 'Angaben',
   'selected': 'Auswahl',
+  'image': 'Bild',
 };
 
 /// Konflikte anzeigen und auflösen. Eine Entscheidung ist ein normaler

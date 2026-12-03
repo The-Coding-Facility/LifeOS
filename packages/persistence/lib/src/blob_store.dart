@@ -3,16 +3,31 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+/// Ver- und Entschlüsselt Dateiinhalte (Bilder) mit dem Datei-Schlüssel.
+abstract interface class BlobCipher {
+  Future<List<int>> encrypt(List<int> plain);
+  Future<List<int>> decrypt(List<int> sealed);
+}
+
 /// Dateien neben der Datenbank, benannt nach dem SHA-256 ihres Inhalts
 /// plus Endung (`<hash>.<ext>`). Gleiche Datei auf zwei Geräten ergibt
-/// denselben Namen.
+/// denselben Namen. Der Hash gilt immer für den Klartext.
 ///
-/// Die Dateien liegen im privaten App-Ordner, aber nicht zusätzlich
-/// verschlüsselt (ADR-0009): Der Android-Wecker muss sie direkt abspielen.
+/// Bilder werden mit [cipher] verschlüsselt abgelegt (ADR-0013). Töne
+/// bleiben unverschlüsselt im privaten App-Ordner (ADR-0009): Der
+/// Android-Wecker muss sie direkt abspielen.
 class BlobStore {
-  BlobStore(this.directory);
+  BlobStore(this.directory, {this.cipher});
 
   final Directory directory;
+
+  /// `null`: alles unverschlüsselt (Tests, Plattformen ohne Schlüsselspeicher).
+  final BlobCipher? cipher;
+
+  /// Endungen, die verschlüsselt gespeichert werden.
+  static const Set<String> encryptedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+
+  bool _encrypts(String extension) => cipher != null && encryptedExtensions.contains(extension);
 
   /// Größte erlaubte Datei.
   static const int maxBytes = 15 * 1024 * 1024;
@@ -45,7 +60,7 @@ class BlobStore {
       throw ArgumentError('Die Datei ist größer als ${maxBytes ~/ (1024 * 1024)} MB.');
     }
     final hash = hashOf(bytes);
-    await _write(file(hash, extension), bytes);
+    await _write(file(hash, extension), await _seal(extension, bytes));
     return hash;
   }
 
@@ -54,18 +69,49 @@ class BlobStore {
   Future<bool> saveVerified(String hash, String extension, List<int> bytes) async {
     if (bytes.length > maxBytes || !validHash(hash) || !validExtension(extension)) return false;
     if (hashOf(bytes) != hash) return false;
-    await _write(file(hash, extension), bytes);
+    await _write(file(hash, extension), await _seal(extension, bytes));
     return true;
   }
 
+  /// Klartext der Datei oder `null`, wenn sie fehlt oder nicht lesbar ist.
   Future<Uint8List?> read(String hash, String extension) async {
     if (!has(hash, extension)) return null;
-    return file(hash, extension).readAsBytes();
+    final bytes = await file(hash, extension).readAsBytes();
+    final cipher = this.cipher;
+    if (cipher == null || !_encrypts(extension)) return bytes;
+    try {
+      final plain = Uint8List.fromList(await cipher.decrypt(bytes));
+      if (hashOf(plain) == hash) return plain;
+    } on Object {
+      // Fällt durch: vielleicht eine unverschlüsselte ältere Datei.
+    }
+    return hashOf(bytes) == hash ? bytes : null;
+  }
+
+  /// Alle vorhandenen Dateien als (Hash, Endung).
+  Future<List<(String, String)>> list() async {
+    if (!await directory.exists()) return const [];
+    final result = <(String, String)>[];
+    await for (final entity in directory.list()) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      final dot = name.indexOf('.');
+      if (dot <= 0) continue;
+      final hash = name.substring(0, dot);
+      final extension = name.substring(dot + 1);
+      if (validHash(hash) && validExtension(extension)) result.add((hash, extension));
+    }
+    return result;
   }
 
   Future<void> remove(String hash, String extension) async {
     if (!has(hash, extension)) return;
     await file(hash, extension).delete();
+  }
+
+  Future<List<int>> _seal(String extension, List<int> bytes) async {
+    final cipher = this.cipher;
+    return cipher != null && _encrypts(extension) ? cipher.encrypt(bytes) : bytes;
   }
 
   /// Erst in eine temporäre Datei, dann umbenennen: Eine halb geschriebene
