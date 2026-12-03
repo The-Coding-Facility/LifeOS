@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_sync/lifeos_sync.dart';
+import 'package:test/test.dart';
 
 import 'support.dart';
 
