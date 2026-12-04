@@ -1,5 +1,5 @@
 name: lifeos_dashboard
-description: Anpassbare Übersicht von LifeOS (Kacheln an/aus, Reihenfolge je Geräteklasse).
+description: Anpassbare Übersicht von LifeOS (Kachel-Raster mit Größen, Reihenfolge je Geräteklasse).
 version: 0.1.0
 publish_to: none
 resolution: workspace
