@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -49,6 +51,15 @@ Future<void> _save(WidgetTester tester, String name) async {
   });
   final dir = Directory(p.join('build', 'screenshots'))..createSync(recursive: true);
   File(p.join(dir.path, '$name.png')).writeAsBytesSync(bytes!);
+  // In der CI zusätzlich ins Protokoll, falls das Artefakt nicht erreichbar ist.
+  if (Platform.environment['CI'] == 'true') {
+    final text = base64Encode(bytes);
+    const chunk = 3000;
+    for (var i = 0; i * chunk < text.length; i++) {
+      // ignore: avoid_print
+      print('LIFEOS-SHOT $name $i ${text.substring(i * chunk, math.min((i + 1) * chunk, text.length))}');
+    }
+  }
 }
 
 Future<void> _show(WidgetTester tester, Size size, DeviceClass deviceClass, Brightness brightness) async {
