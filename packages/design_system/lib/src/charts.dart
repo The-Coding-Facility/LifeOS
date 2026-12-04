@@ -22,7 +22,9 @@ class LineChartView extends StatelessWidget {
   final String Function(int value) formatValue;
   final String? startLabel;
   final String? endLabel;
-  final double height;
+
+  /// `null` = die Höhe des Eltern-Widgets füllen (z. B. in einer Kachel).
+  final double? height;
   final Color? color;
 
   @override
@@ -37,7 +39,9 @@ class LineChartView extends StatelessWidget {
     final labelStyle = theme.textTheme.labelSmall ?? const TextStyle(fontSize: 11);
     return Semantics(
       label: 'Verlauf von ${formatValue(values.first)} bis ${formatValue(values.last)}',
-      child: SizedBox(
+      child: LimitedBox(
+        maxHeight: 180,
+        child: SizedBox(
         height: height,
         child: CustomPaint(
           size: Size.infinite,
@@ -50,6 +54,7 @@ class LineChartView extends StatelessWidget {
             gridColor: theme.colorScheme.outlineVariant,
             labelStyle: labelStyle.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
+        ),
         ),
       ),
     );
@@ -84,7 +89,9 @@ class BarChartView extends StatelessWidget {
 
   final List<BarGroup> groups;
   final String Function(int value) formatValue;
-  final double height;
+
+  /// `null` = die Höhe des Eltern-Widgets füllen (z. B. in einer Kachel).
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -96,15 +103,18 @@ class BarChartView extends StatelessWidget {
       );
     }
     final labelStyle = theme.textTheme.labelSmall ?? const TextStyle(fontSize: 11);
-    return SizedBox(
-      height: height,
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _BarPainter(
-          groups: groups,
-          formatValue: formatValue,
-          gridColor: theme.colorScheme.outlineVariant,
-          labelStyle: labelStyle.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    return LimitedBox(
+      maxHeight: 180,
+      child: SizedBox(
+        height: height,
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _BarPainter(
+            groups: groups,
+            formatValue: formatValue,
+            gridColor: theme.colorScheme.outlineVariant,
+            labelStyle: labelStyle.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ),
       ),
     );
