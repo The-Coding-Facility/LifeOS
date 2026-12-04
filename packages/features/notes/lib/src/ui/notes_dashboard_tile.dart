@@ -11,45 +11,31 @@ class NotesDashboardTile extends ConsumerWidget {
     super.key,
     required this.onOpenAll,
     required this.onOpenNote,
-    this.maxItems = 3,
+    this.size = TileSize.wide,
   });
 
   final VoidCallback onOpenAll;
   final ValueChanged<String> onOpenNote;
-  final int maxItems;
+  final TileSize size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notes = ref.watch(notesProvider);
-    return SectionCard(
+    final items = ref.watch(notesProvider).value ?? const [];
+    final recent = items.where((note) => !note.isEmpty).take(12).toList();
+    return DashboardCard(
       title: 'Notizen',
       icon: Icons.sticky_note_2_outlined,
-      action: TextButton(onPressed: onOpenAll, child: const Text('Alle')),
-      child: notes.when(
-        loading: () => const LinearProgressIndicator(),
-        error: (error, _) => Text('Fehler: $error'),
-        data: (items) {
-          final recent = items.where((note) => !note.isEmpty).take(maxItems).toList();
-          if (recent.isEmpty) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('Noch keine Notizen.'),
-            );
-          }
-          return Column(
-            children: [
+      onTap: onOpenAll,
+      child: recent.isEmpty
+          ? const TileMessage('Noch keine Notizen.')
+          : TileList(children: [
               for (final note in recent)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(note.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(formatShortDate(note.updatedAt)),
+                TileRow(
+                  text: note.displayTitle,
+                  trailing: formatShortDate(note.updatedAt),
                   onTap: () => onOpenNote(note.id),
                 ),
-            ],
-          );
-        },
-      ),
+            ]),
     );
   }
 }

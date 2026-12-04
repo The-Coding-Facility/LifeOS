@@ -48,3 +48,22 @@ int reportStreak(Iterable<DateTime> reportDates, DateTime today) {
   }
   return streak;
 }
+
+/// Schlafdauer in Stunden je Bericht-Tag, von vor [days] − 1 Tagen bis
+/// heute; `null`, wenn an dem Tag keine Zeiten eingetragen sind.
+List<double?> sleepHours(Iterable<({DateTime date, Duration? sleep})> reports, DateTime today, {int days = 14}) {
+  final byDay = {
+    for (final report in reports)
+      if (report.sleep case final sleep?) isoDate(report.date): sleep.inMinutes / 60,
+  };
+  final end = dateOnly(today);
+  return [
+    for (var i = days - 1; i >= 0; i--) byDay[isoDate(DateTime(end.year, end.month, end.day - i))],
+  ];
+}
+
+/// Durchschnitt der eingetragenen Werte, `null` ohne Werte.
+double? averageOf(Iterable<double?> values) {
+  final present = [for (final value in values) if (value != null) value];
+  return present.isEmpty ? null : present.reduce((a, b) => a + b) / present.length;
+}

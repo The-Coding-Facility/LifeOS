@@ -4,41 +4,46 @@ import 'package:lifeos_design_system/lifeos_design_system.dart';
 
 import '../providers.dart';
 
-/// Dashboard-Kachel mit angehefteten Notizen. Ohne angeheftete Notiz
-/// erscheint sie nicht.
+/// Dashboard-Kachel mit angehefteten Notizen und ihrem Anfang.
 class PinnedNotesTile extends ConsumerWidget {
-  const PinnedNotesTile({super.key, required this.onOpenNote});
+  const PinnedNotesTile({super.key, required this.onOpenNote, this.onOpenAll, this.size = TileSize.wide});
 
   final ValueChanged<String> onOpenNote;
+  final VoidCallback? onOpenAll;
+  final TileSize size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notes = ref.watch(pinnedNotesProvider).value ?? const [];
-    if (notes.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return SectionCard(
+    return DashboardCard(
       title: 'Angeheftet',
       icon: Icons.push_pin_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final note in notes)
-            InkWell(
-              onTap: () => onOpenNote(note.id),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(note.displayTitle, style: theme.textTheme.titleSmall),
-                    if (note.preview.isNotEmpty)
-                      Text(note.preview, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ],
+      onTap: onOpenAll,
+      child: notes.isEmpty
+          ? const TileMessage('Keine Notiz angeheftet.')
+          : TileList(children: [
+              for (final note in notes)
+                InkWell(
+                  onTap: () => onOpenNote(note.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(note.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+                        if (note.preview.isNotEmpty)
+                          Text(
+                            note.preview,
+                            maxLines: size == TileSize.large ? 3 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ]),
     );
   }
 }

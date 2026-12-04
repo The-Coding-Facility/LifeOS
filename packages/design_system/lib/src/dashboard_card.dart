@@ -206,3 +206,66 @@ class TileRow extends StatelessWidget {
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
 }
+
+/// Zeile zum Abhaken in einer Kachel, z. B. ein Habit oder eine Aufgabe.
+class CheckRow extends StatelessWidget {
+  const CheckRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.color,
+    this.trailing,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// Farbpunkt vor dem Text, z. B. die Farbe des Habits.
+  final Color? color;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: Checkbox(
+                value: value,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (next) => onChanged(next ?? false),
+              ),
+            ),
+            if (color case final color?) ...[
+              const SizedBox(width: 4),
+              CircleAvatar(radius: 4, backgroundColor: color),
+            ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: value ? TextStyle(color: muted, decoration: TextDecoration.lineThrough) : null,
+              ),
+            ),
+            if (trailing case final trailing?) ...[
+              const SizedBox(width: 8),
+              Text(trailing, maxLines: 1, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -112,4 +112,29 @@ void main() {
     expect(groups.first.totalCents, 500);
     expect(groups.first.entries.first.amountCents, 300);
   });
+
+  test('Ausgaben nach Kategorie: nur Ausgaben des Monats, erste bekannte Kategorie, größte zuerst', () {
+    const essen = TagItem(id: 'essen', scope: TagScope.finance, name: 'Essen');
+    const freizeit = TagItem(id: 'freizeit', scope: TagScope.finance, name: 'Freizeit');
+    final december = DateTime(2026, 12, 4);
+    final shares = expensesByTag(
+      [
+        entry(EntryKind.expense, 1200, DateTime(2026, 12, 1), tags: ['essen']),
+        entry(EntryKind.expense, 800, DateTime(2026, 12, 2), tags: ['geloescht', 'freizeit', 'essen']),
+        entry(EntryKind.expense, 400, DateTime(2026, 12, 3), tags: ['geloescht']),
+        entry(EntryKind.expense, 300, DateTime(2026, 12, 3)),
+        entry(EntryKind.expense, 9999, DateTime(2026, 11, 30), tags: ['essen']),
+        entry(EntryKind.income, 5000, DateTime(2026, 12, 1), tags: ['essen']),
+        entry(EntryKind.saving, 700, DateTime(2026, 12, 1)),
+      ],
+      const [essen, freizeit],
+      december,
+    );
+    expect([for (final s in shares) (s.name, s.cents)], [
+      ('Essen', 1200),
+      ('Freizeit', 800),
+      ('Ohne Kategorie', 700),
+    ]);
+    expect(expensesByTag(const [], const [], december), isEmpty);
+  });
 }

@@ -9,9 +9,10 @@ import 'alarms_page.dart';
 
 /// Dashboard-Kachel: nächster Wecker auf diesem Gerät.
 class NextAlarmTile extends ConsumerWidget {
-  const NextAlarmTile({super.key, required this.onOpen, this.clock});
+  const NextAlarmTile({super.key, required this.onOpen, this.size = TileSize.small, this.clock});
 
   final VoidCallback onOpen;
+  final TileSize size;
   final DateTime Function()? clock;
 
   static const _days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -22,29 +23,17 @@ class NextAlarmTile extends ConsumerWidget {
     final alarms = ref.watch(alarmsProvider).value ?? const <AlarmItem>[];
     final deviceId = thisDeviceId(ref.watch(alarmDeviceChoicesProvider).value ?? const <AlarmDeviceChoice>[]);
     final next = nextRing(alarms, deviceId, now);
-    final theme = Theme.of(context);
 
-    return SectionCard(
+    return DashboardCard(
       title: 'Nächster Wecker',
       icon: Icons.alarm,
-      action: TextButton(onPressed: onOpen, child: const Text('Alle')),
+      onTap: onOpen,
       child: next == null
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Kein Wecker aktiv.'))
-          : Row(
-              children: [
-                Text(next.alarm.timeText, style: theme.textTheme.headlineMedium),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${_days[next.at.weekday - 1]} · ${next.alarm.displayLabel}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(formatUntil(next.at.difference(now)), style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-              ],
+          ? const TileMessage('Kein Wecker aktiv.')
+          : KpiValue(
+              value: next.alarm.timeText,
+              label: '${_days[next.at.weekday - 1]} · ${next.alarm.displayLabel}',
+              detail: formatUntil(next.at.difference(now)),
             ),
     );
   }

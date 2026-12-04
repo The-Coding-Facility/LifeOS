@@ -48,6 +48,41 @@ void main() {
       expect(completionRate(daily, done, friday), closeTo(15 / 29, 0.0001));
       expect(completionRate(daily, const {}, friday), 0);
     });
+
+    test('Kästchen-Kalender: ab Montag, je Tag Anteil der fälligen, ab dem ersten Eintrag', () {
+      // Mittwoch, 2.12.2026; zwei Wochen → ab Montag, 23.11.
+      final wednesday = DateTime(2026, 12, 2);
+      HabitCheck check(String id, int month, int day) => HabitCheck(habitId: id, date: DateTime(2026, month, day), done: true);
+      const archived = Habit(id: 'a', name: 'Alt', archived: true);
+      final days = habitDayRatios(
+        const [daily, workdays, archived],
+        [
+          check('d', 11, 25),
+          check('d', 11, 26),
+          check('w', 11, 26),
+          check('w', 11, 30),
+          check('d', 12, 2),
+          check('a', 11, 23),
+        ],
+        wednesday,
+        weeks: 2,
+      );
+      expect(days, hasLength(10));
+      // 23./24.: noch keine Einträge → nichts fällig.
+      expect(days.take(2), [null, null]);
+      // 25.: nur „Lesen“ zählt schon, erledigt.
+      expect(days[2], 1.0);
+      // 26. (Do): beide fällig und erledigt.
+      expect(days[3], 1.0);
+      // 27. (Fr): beide fällig, keins erledigt.
+      expect(days[4], 0.0);
+      // 28. (Sa): nur „Lesen“ fällig, offen.
+      expect(days[5], 0.0);
+      // 30. (Mo): „Laufen“ erledigt, „Lesen“ nicht.
+      expect(days[7], 0.5);
+      // heute: „Lesen“ erledigt, „Laufen“ offen.
+      expect(days.last, 0.5);
+    });
   });
 
   group('Speichern', () {

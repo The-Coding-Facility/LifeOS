@@ -7,3 +7,4 @@ export 'src/providers.dart';
 export 'src/report_math.dart';
 export 'src/ui/daily_report_page.dart';
 export 'src/ui/daily_report_tile.dart';
+export 'src/ui/sleep_tile.dart';

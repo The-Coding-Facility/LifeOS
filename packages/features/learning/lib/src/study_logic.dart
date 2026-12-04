@@ -205,3 +205,25 @@ List<({String key, int wrong})> mostMissed(Iterable<StudySession> sessions, {int
   }
   return (count: count, rate: total == 0 ? null : correct / total);
 }
+
+/// Lernminuten je Woche (Montag bis Sonntag), älteste zuerst, die letzte
+/// ist die laufende Woche.
+List<int> studyMinutesPerWeek(Iterable<StudySession> sessions, DateTime today, {int weeks = 8}) {
+  final day = DateTime(today.year, today.month, today.day);
+  final end = DateTime(day.year, day.month, day.day + 1);
+  final thisMonday = DateTime(day.year, day.month, day.day - (day.weekday - 1));
+  final mondays = [
+    for (var i = weeks - 1; i >= 0; i--) DateTime(thisMonday.year, thisMonday.month, thisMonday.day - 7 * i),
+  ];
+  final minutes = List.filled(weeks, 0);
+  for (final session in sessions) {
+    final started = session.startedAt.toLocal();
+    if (!started.isBefore(end) || started.isBefore(mondays.first)) continue;
+    var index = weeks - 1;
+    while (started.isBefore(mondays[index])) {
+      index--;
+    }
+    minutes[index] += session.duration.inMinutes;
+  }
+  return minutes;
+}

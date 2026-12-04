@@ -8,43 +8,48 @@ import '../model.dart';
 import '../providers.dart';
 import 'common.dart';
 
-/// Kennzahl-Kachel: Ausgaben der letzten sechs Monate.
+/// Diagramm-Kachel: Ausgaben je Monat (Breit 6, Groß 12 Monate).
 class ExpensesTrendTile extends ConsumerWidget {
-  const ExpensesTrendTile({super.key, required this.onOpen, this.clock});
+  const ExpensesTrendTile({super.key, required this.onOpen, this.size = TileSize.wide, this.clock});
 
   final VoidCallback onOpen;
+  final TileSize size;
   final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = dateOnly((clock ?? DateTime.now)());
     final entries = ref.watch(financeEntriesProvider).value ?? const <FinanceEntry>[];
-    final months = monthTotals(entries, today: today, months: 6);
+    final months = monthTotals(entries, today: today, months: size == TileSize.large ? 12 : 6);
     final finished = months.take(months.length - 1).toList();
     final average = finished.isEmpty
         ? 0
         : (finished.fold<int>(0, (sum, m) => sum + m.expenseCents) / finished.length).round();
-    return SectionCard(
+    return DashboardCard(
       title: 'Ausgaben je Monat',
       icon: Icons.bar_chart,
-      action: TextButton(onPressed: onOpen, child: const Text('Finanzen')),
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BarChartView(
-            height: 140,
-            formatValue: formatEuroShort,
-            groups: [
-              for (final m in months)
-                BarGroup(
-                  label: germanMonthsShort[m.month.month - 1],
-                  values: [BarValue(m.expenseCents, expenseColor(context))],
-                ),
-            ],
+          Expanded(
+            child: BarChartView(
+              height: null,
+              formatValue: formatEuroShort,
+              groups: [
+                for (final m in months)
+                  BarGroup(
+                    label: germanMonthsShort[m.month.month - 1],
+                    values: [BarValue(m.expenseCents, expenseColor(context))],
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             'Ø der letzten ${finished.length} Monate: ${formatCents(average)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

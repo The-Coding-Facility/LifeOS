@@ -190,3 +190,37 @@ List<MonthGroup> yearExpenses(Iterable<FinanceEntry> entries, int year) {
 }
 
 String _monthKey(DateTime date) => '${date.year}-${date.month}';
+
+/// Ausgaben einer Kategorie in einem Monat.
+class TagShare {
+  const TagShare({required this.tag, required this.cents});
+
+  /// `null` = ohne (bekannte) Kategorie.
+  final TagItem? tag;
+  final int cents;
+
+  String get name => tag?.name ?? 'Ohne Kategorie';
+}
+
+/// Ausgaben im Monat von [month] je Kategorie, größte zuerst. Eine Buchung
+/// zählt zur ersten ihrer Kategorien, die es noch gibt.
+List<TagShare> expensesByTag(Iterable<FinanceEntry> entries, Iterable<TagItem> tags, DateTime month) {
+  final known = {for (final tag in tags) tag.id: tag};
+  final sums = <String?, int>{};
+  for (final entry in entries) {
+    if (entry.kind != EntryKind.expense) continue;
+    if (entry.date.year != month.year || entry.date.month != month.month) continue;
+    String? key;
+    for (final id in entry.tagIds) {
+      if (known.containsKey(id)) {
+        key = id;
+        break;
+      }
+    }
+    sums[key] = (sums[key] ?? 0) + entry.amountCents;
+  }
+  return [
+    for (final MapEntry(:key, :value) in sums.entries)
+      if (value > 0) TagShare(tag: key == null ? null : known[key], cents: value),
+  ]..sort((a, b) => b.cents.compareTo(a.cents));
+}

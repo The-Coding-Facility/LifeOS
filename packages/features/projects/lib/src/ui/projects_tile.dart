@@ -13,34 +13,30 @@ class ProjectsTile extends ConsumerWidget {
     super.key,
     required this.onOpenAll,
     required this.onOpenProject,
+    this.size = TileSize.wide,
     this.clock,
-    this.maxItems = 3,
   });
 
   final VoidCallback onOpenAll;
   final ValueChanged<String> onOpenProject;
+  final TileSize size;
   final DateTime Function()? clock;
-  final int maxItems;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = dateOnly((clock ?? DateTime.now)());
     final active = [for (final p in ref.watch(projectsProvider).value ?? const <Project>[]) if (p.isActive) p];
-    return SectionCard(
+    return DashboardCard(
       title: 'Projekte',
       icon: Icons.work_outline,
-      action: TextButton(onPressed: onOpenAll, child: const Text('Alle')),
+      onTap: onOpenAll,
+      trailing: active.length > 1 ? Text('${active.length} aktiv') : null,
       child: active.isEmpty
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Keine aktiven Projekte.'))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final project in active.take(maxItems))
-                  _ProjectRow(project: project, today: today, onTap: () => onOpenProject(project.id)),
-                if (active.length > maxItems)
-                  Text('und ${active.length - maxItems} weitere', style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
+          ? const TileMessage('Keine aktiven Projekte.')
+          : TileList(children: [
+              for (final project in active)
+                _ProjectRow(project: project, today: today, onTap: () => onOpenProject(project.id)),
+            ]),
     );
   }
 }
@@ -61,13 +57,16 @@ class _ProjectRow extends ConsumerWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Expanded(child: Text(project.name, style: theme.textTheme.titleSmall)),
+                Expanded(
+                  child: Text(project.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+                ),
+                const SizedBox(width: 8),
                 Text('$percent %'),
               ],
             ),
@@ -79,7 +78,12 @@ class _ProjectRow extends ConsumerWidget {
             ),
             if (deadline != null) ...[
               const SizedBox(height: 2),
-              Text(deadlineText(deadline, today)!, style: theme.textTheme.bodySmall),
+              Text(
+                deadlineText(deadline, today)!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ],
         ),

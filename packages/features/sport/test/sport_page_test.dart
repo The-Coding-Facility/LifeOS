@@ -34,12 +34,15 @@ void main() {
   testWidgets('Kachel zeigt Aufnahme gegen Ziel und letztes Training', (tester) async {
     await tester.pumpWidget(scope(MaterialApp(
       theme: buildLifeosTheme(Brightness.light),
-      home: Scaffold(body: SportTile(onOpen: () {}, clock: () => today)),
+      home: Scaffold(body: SportTile(onOpen: () {}, size: TileSize.wide, clock: () => today)),
     )));
     await tester.pumpAndSettle();
-    expect(find.text('1850 / 2000'), findsOneWidget);
-    expect(find.text('250 / 2500 ml'), findsOneWidget);
+    expect(find.text('1850'), findsOneWidget);
+    expect(find.text('von 2000 kcal'), findsOneWidget);
+    expect(find.text('250'), findsOneWidget);
+    expect(find.text('von 2500 ml'), findsOneWidget);
     expect(find.textContaining('Ganzkörper'), findsOneWidget);
+    expect(find.bySemanticsLabel('1850 von 2000 kcal'), findsOneWidget);
   });
 
   testWidgets('Sportseite öffnet mit Übersicht und Plänen', (tester) async {

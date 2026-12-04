@@ -6,40 +6,34 @@ import '../model.dart';
 import '../nutrition.dart';
 import '../providers.dart';
 
-/// Dashboard-Kachel: offene Einträge der Einkaufsliste.
+/// Dashboard-Kachel: offene Einträge der Einkaufsliste. Klein: nur die Zahl.
 class ShoppingListTile extends ConsumerWidget {
-  const ShoppingListTile({super.key, required this.onOpen, this.maxItems = 5});
+  const ShoppingListTile({super.key, required this.onOpen, this.size = TileSize.small});
 
   final VoidCallback onOpen;
-  final int maxItems;
+  final TileSize size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final open = [for (final item in ref.watch(shoppingItemsProvider).value ?? const <ShoppingItem>[]) if (!item.checked) item];
-    return SectionCard(
+    final count = open.length == 1 ? '1 Artikel' : '${open.length} Artikel';
+    return DashboardCard(
       title: 'Einkaufsliste',
       icon: Icons.shopping_cart_outlined,
-      action: TextButton(onPressed: onOpen, child: const Text('Öffnen')),
+      onTap: onOpen,
+      trailing: size == TileSize.small || open.isEmpty ? null : Text(count),
       child: open.isEmpty
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Nichts zu kaufen.'))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(open.length == 1 ? '1 Artikel offen' : '${open.length} Artikel offen',
-                    style: Theme.of(context).textTheme.bodySmall),
-                for (final item in open.take(maxItems))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Text(
-                      item.amount == null ? item.name : '${item.name} · ${formatQuantity(item.amount, item.unit)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          ? const TileMessage('Nichts zu kaufen.')
+          : size == TileSize.small
+              ? KpiValue(value: '${open.length}', label: open.length == 1 ? 'Artikel offen' : 'Artikel offen', detail: open.first.name)
+              : TileList(children: [
+                  for (final item in open)
+                    TileRow(
+                      leading: const Icon(Icons.circle_outlined, size: 14),
+                      text: item.name,
+                      trailing: item.amount == null ? null : formatQuantity(item.amount, item.unit),
                     ),
-                  ),
-                if (open.length > maxItems)
-                  Text('und ${open.length - maxItems} weitere', style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
+                ]),
     );
   }
 }

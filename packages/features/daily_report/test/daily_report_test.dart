@@ -35,6 +35,23 @@ void main() {
       expect(reportStreak([today, ...dates], today), 3);
       expect(reportStreak(const [], today), 0);
     });
+
+    test('Schlaf je Tag: Lücken bleiben leer, Durchschnitt nur über Eingetragenes', () {
+      final today = DateTime(2026, 12, 4);
+      final hours = sleepHours(
+        [
+          (date: DateTime(2026, 12, 4), sleep: const Duration(hours: 7, minutes: 30)),
+          (date: DateTime(2026, 12, 2), sleep: const Duration(hours: 6)),
+          (date: DateTime(2026, 12, 1), sleep: null),
+          (date: DateTime(2026, 11, 1), sleep: const Duration(hours: 9)),
+        ],
+        today,
+        days: 7,
+      );
+      expect(hours, [null, null, null, null, 6.0, null, 7.5]);
+      expect(averageOf(hours), 6.75);
+      expect(averageOf(const [null]), isNull);
+    });
   });
 
   group('Speichern', () {

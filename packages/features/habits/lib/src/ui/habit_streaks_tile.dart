@@ -8,17 +8,18 @@ import '../model.dart';
 import '../providers.dart';
 
 /// Kennzahl-Kachel: längste aktuelle Serien und Erfüllung der letzten
-/// 30 Tage.
+/// 30 Tage. Klein: nur die längste Serie.
 class HabitStreaksTile extends ConsumerWidget {
-  const HabitStreaksTile({super.key, required this.onOpen, this.clock, this.maxItems = 3});
+  const HabitStreaksTile({super.key, required this.onOpen, this.size = TileSize.wide, this.clock});
 
   final VoidCallback onOpen;
+  final TileSize size;
   final DateTime Function()? clock;
-  final int maxItems;
+
+  static String _days(int n) => n == 1 ? '1 Tag' : '$n Tage';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final today = dateOnly((clock ?? DateTime.now)());
     final habits = [
       for (final habit in ref.watch(habitsProvider).value ?? const <Habit>[])
@@ -34,32 +35,30 @@ class HabitStreaksTile extends ConsumerWidget {
         ),
     ]..sort((a, b) => b.streak.compareTo(a.streak));
     final average = stats.isEmpty ? 0.0 : stats.fold<double>(0, (sum, s) => sum + s.rate) / stats.length;
+    final averageText = 'Ø ${(average * 100).round()} % in 30 Tagen';
 
-    return SectionCard(
+    Widget body;
+    if (stats.isEmpty) {
+      body = const TileMessage('Noch keine Habits.');
+    } else if (size == TileSize.small) {
+      body = KpiValue(value: _days(stats.first.streak), label: stats.first.habit.name, detail: averageText);
+    } else {
+      body = TileList(children: [
+        for (final s in stats)
+          TileRow(
+            leading: CircleAvatar(radius: 5, backgroundColor: tagColor(s.habit.colorIndex)),
+            text: s.habit.name,
+            trailing: _days(s.streak),
+          ),
+      ]);
+    }
+
+    return DashboardCard(
       title: 'Habit-Serien',
       icon: Icons.local_fire_department_outlined,
-      action: TextButton(onPressed: onOpen, child: const Text('Habits')),
-      child: stats.isEmpty
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Noch keine Habits.'))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Erfüllt in den letzten 30 Tagen: ${(average * 100).round()} %', style: theme.textTheme.bodySmall),
-                const SizedBox(height: 4),
-                for (final s in stats.take(maxItems))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        CircleAvatar(radius: 6, backgroundColor: tagColor(s.habit.colorIndex)),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(s.habit.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        Text(s.streak == 1 ? '1 Tag' : '${s.streak} Tage', style: theme.textTheme.titleSmall),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+      onTap: onOpen,
+      trailing: stats.isEmpty || size == TileSize.small ? null : Text(averageText),
+      child: body,
     );
   }
 }

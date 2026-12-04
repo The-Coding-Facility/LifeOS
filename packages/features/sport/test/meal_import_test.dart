@@ -64,7 +64,8 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Aktuell 81 kg · −1,5 kg in 90 Tagen'), findsOneWidget);
+    expect(find.text('81 kg'), findsOneWidget);
+    expect(find.text('−1,5 kg in 90 Tagen'), findsOneWidget);
     expect(find.text('1 Training diese Woche'), findsOneWidget);
   });
 }

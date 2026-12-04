@@ -122,6 +122,24 @@ void main() {
       expect(summary.rate, 0.6);
       expect(areaSummary(const [], 'a').rate, isNull);
     });
+
+    test('Lernminuten je Woche, laufende Woche zuletzt', () {
+      // Freitag, 4.12.2026; laufende Woche ab Montag, 30.11.
+      final friday = DateTime(2026, 12, 4, 20);
+      final minutes = studyMinutesPerWeek(
+        [
+          session(DateTime(2026, 12, 4, 8), 1, 1),
+          session(DateTime(2026, 11, 30, 0, 1), 1, 1),
+          session(DateTime(2026, 11, 29, 23), 1, 1),
+          session(DateTime(2026, 10, 1), 1, 1),
+          session(DateTime(2026, 12, 5, 9), 1, 1),
+        ],
+        friday,
+        weeks: 3,
+      );
+      final each = session(DateTime(2026, 12, 4), 1, 1).duration.inMinutes;
+      expect(minutes, [0, each, 2 * each]);
+    });
   });
 
   group('Speichern', () {

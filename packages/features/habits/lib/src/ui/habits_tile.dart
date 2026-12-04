@@ -4,49 +4,65 @@ import 'package:lifeos_core/lifeos_core.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 
 import '../habit_math.dart';
+import '../model.dart';
 import '../providers.dart';
 
-/// Dashboard-Kachel: heutige Habits zum direkten Abhaken.
+/// Dashboard-Kachel: heutige Habits. Klein: Ring „3/5“. Breit/Groß: Ring
+/// und Liste zum direkten Abhaken.
 class HabitsTile extends ConsumerWidget {
-  const HabitsTile({super.key, required this.onOpen, this.clock, this.maxItems = 6});
+  const HabitsTile({super.key, required this.onOpen, this.size = TileSize.wide, this.clock});
 
   final VoidCallback onOpen;
+  final TileSize size;
   final DateTime Function()? clock;
-  final int maxItems;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = dateOnly((clock ?? DateTime.now)());
-    final habits = ref.watch(habitsProvider).value ?? const [];
-    final done = doneDaysByHabit(ref.watch(habitChecksProvider).value ?? const []);
-    final due = [for (final habit in habits) if (habit.isDueOn(today)) habit];
-    final finished = due.where((habit) => done[habit.id]?.contains(isoDate(today)) ?? false).length;
+    final habits = ref.watch(habitsProvider).value ?? const <Habit>[];
+    final done = doneDaysByHabit(ref.watch(habitChecksProvider).value ?? const <HabitCheck>[]);
+    final due = [for (final habit in habits) if (!habit.archived && habit.isDueOn(today)) habit];
+    bool isDone(Habit habit) => done[habit.id]?.contains(isoDate(today)) ?? false;
+    final finished = due.where(isDone).length;
 
-    return SectionCard(
-      title: 'Habits heute',
-      icon: Icons.repeat,
-      action: TextButton(onPressed: onOpen, child: const Text('Alle')),
-      child: due.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(habits.isEmpty ? 'Noch keine Habits.' : 'Heute ist kein Habit dran.'),
-            )
-          : Column(
+    Widget body;
+    if (due.isEmpty) {
+      body = TileMessage(habits.isEmpty ? 'Noch keine Habits.' : 'Heute ist kein Habit dran.');
+    } else {
+      final ring = RingGauge(
+        ratio: finished / due.length,
+        center: '$finished/${due.length}',
+        caption: 'heute',
+        semanticLabel: '$finished von ${due.length} Habits erledigt',
+      );
+      body = size == TileSize.small
+          ? Center(child: ring)
+          : Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('$finished von ${due.length} erledigt', style: Theme.of(context).textTheme.bodySmall),
-                for (final habit in due.take(maxItems))
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: done[habit.id]?.contains(isoDate(today)) ?? false,
-                    title: Text(habit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    secondary: CircleAvatar(radius: 6, backgroundColor: tagColor(habit.colorIndex)),
-                    onChanged: (value) => ref.read(habitRepositoryProvider).setDone(habit.id, today, value ?? false),
-                  ),
+                Flexible(flex: 2, child: ring),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: TileList(children: [
+                    for (final habit in due)
+                      CheckRow(
+                        label: habit.name,
+                        color: tagColor(habit.colorIndex),
+                        value: isDone(habit),
+                        onChanged: (value) => ref.read(habitRepositoryProvider).setDone(habit.id, today, value),
+                      ),
+                  ]),
+                ),
               ],
-            ),
+            );
+    }
+
+    return DashboardCard(
+      title: 'Habits heute',
+      icon: Icons.repeat,
+      onTap: onOpen,
+      child: body,
     );
   }
 }

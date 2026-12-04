@@ -10,9 +10,10 @@ import 'meal_plan_tab.dart';
 
 /// Dashboard-Kachel: was heute laut Wochenplan auf dem Tisch steht.
 class MealPlanTodayTile extends ConsumerWidget {
-  const MealPlanTodayTile({super.key, required this.onOpen, this.clock});
+  const MealPlanTodayTile({super.key, required this.onOpen, this.size = TileSize.wide, this.clock});
 
   final VoidCallback onOpen;
+  final TileSize size;
   final DateTime Function()? clock;
 
   @override
@@ -27,35 +28,30 @@ class MealPlanTodayTile extends ConsumerWidget {
     final ingredients = {for (final i in ref.watch(ingredientsProvider).value ?? const <Ingredient>[]) i.id: i};
     final nutrition = dayNutrition(entries, today, recipes, ingredients);
 
-    return SectionCard(
+    return DashboardCard(
       title: 'Essen heute',
       icon: Icons.restaurant_outlined,
-      action: TextButton(onPressed: onOpen, child: const Text('Wochenplan')),
+      onTap: onOpen,
       child: entries.isEmpty
-          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Für heute ist nichts geplant.'))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final slot in MealSlot.values)
-                  for (final entry in entries.where((e) => e.slot == slot))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          SizedBox(width: 78, child: Text(slot.label, style: theme.textTheme.labelMedium)),
-                          Expanded(
-                            child: Text(describeMeal(entry, recipes), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ),
-                        ],
-                      ),
-                    ),
-                if (nutrition.kcal > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('Pro Person: ${nutrition.describe()}', style: theme.textTheme.bodySmall),
+          ? const TileMessage('Für heute ist nichts geplant.')
+          : TileList(children: [
+              for (final slot in MealSlot.values)
+                for (final entry in entries.where((e) => e.slot == slot))
+                  TileRow(
+                    leading: SizedBox(width: 78, child: Text(slot.label, style: theme.textTheme.labelMedium)),
+                    text: describeMeal(entry, recipes),
                   ),
-              ],
-            ),
+              if (nutrition.kcal > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Pro Person: ${nutrition.describe()}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+            ]),
     );
   }
 }
