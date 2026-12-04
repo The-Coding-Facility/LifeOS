@@ -20,25 +20,51 @@ import 'support/sample_world.dart';
 final _shot = GlobalKey();
 
 Future<void> _loadFonts() async {
-  final candidates = [
+  final roboto = FontLoader('Roboto');
+  final icons = FontLoader('MaterialIcons');
+  final found = <String>[];
+  void scan(String path, bool Function(String name) isText) {
+    final dir = Directory(path);
+    if (!dir.existsSync()) return;
+    for (final file in dir.listSync(recursive: true).whereType<File>()) {
+      final name = p.basename(file.path);
+      final bytes = Future.value(ByteData.sublistView(file.readAsBytesSync()));
+      if (isText(name)) {
+        roboto.addFont(bytes);
+        found.add(name);
+      } else if (name.startsWith('MaterialIcons-Regular') && !found.contains(name)) {
+        icons.addFont(bytes);
+        found.add(name);
+      }
+    }
+  }
+
+  final sdkFonts = [
     if (Platform.environment['FLUTTER_ROOT'] case final root?) p.join(root, 'bin', 'cache', 'artifacts', 'material_fonts'),
     p.join(p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable))), 'material_fonts'),
   ];
-  for (final path in candidates) {
-    final dir = Directory(path);
-    if (!dir.existsSync()) continue;
-    final roboto = FontLoader('Roboto');
-    final icons = FontLoader('MaterialIcons');
-    for (final file in dir.listSync().whereType<File>()) {
-      final name = p.basename(file.path);
-      final bytes = Future.value(ByteData.sublistView(file.readAsBytesSync()));
-      if (name.startsWith('Roboto-') && name.endsWith('.ttf')) roboto.addFont(bytes);
-      if (name.startsWith('MaterialIcons-Regular')) icons.addFont(bytes);
-    }
-    await roboto.load();
-    await icons.load();
-    return;
+  for (final path in sdkFonts) {
+    scan(path, (name) => name.startsWith('Roboto-') && name.endsWith('.ttf'));
+    if (found.isNotEmpty) break;
   }
+  // Ohne Roboto im SDK: Segoe UI von Windows sieht ähnlich genug aus.
+  if (!found.any((name) => name.startsWith('Roboto')) && Platform.isWindows) {
+    final windows = Platform.environment['WINDIR'] ?? r'C:\Windows';
+    final dir = Directory(p.join(windows, 'Fonts'));
+    if (dir.existsSync()) {
+      for (final file in dir.listSync().whereType<File>()) {
+        final name = p.basename(file.path).toLowerCase();
+        if (const {'segoeui.ttf', 'segoeuib.ttf', 'seguisb.ttf', 'segoeuil.ttf'}.contains(name)) {
+          roboto.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+          found.add(name);
+        }
+      }
+    }
+  }
+  // ignore: avoid_print
+  print('Schriften für Vorschaubilder (gesucht in ${sdkFonts.join(' | ')}): ${found.join(', ')}');
+  await roboto.load();
+  await icons.load();
 }
 
 Future<void> _save(WidgetTester tester, String name) async {

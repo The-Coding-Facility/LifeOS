@@ -57,7 +57,9 @@ class GridPlacement {
 /// Legt die Kacheln der Reihe nach in das Raster, jede an die erste freie
 /// Stelle (von oben, dann von links). Spätere kleine Kacheln füllen so
 /// Lücken, die eine breite Kachel hinterlassen hat. Zu breite Kacheln
-/// werden auf die Spaltenzahl gekürzt.
+/// werden auf die Spaltenzahl gekürzt. Bleibt rechts neben einer Kachel
+/// danach noch Platz frei, wird sie bis zum Rand verbreitert, damit keine
+/// leeren Spalten stehen bleiben (z. B. breite Kacheln bei 3 Spalten).
 GridPlacement packGrid(List<GridItem> items, int columns) {
   final width = math.max(1, columns);
   final taken = <List<bool>>[];
@@ -93,7 +95,37 @@ GridPlacement packGrid(List<GridItem> items, int columns) {
       }
     }
   }
-  return GridPlacement(slots, rows);
+
+  // Freien Platz rechts bis zum Rand an die Kachel davor geben.
+  final widened = <GridSlot>[];
+  for (final slot in slots) {
+    var span = slot.colSpan;
+    bool columnFree(int col) {
+      for (var r = slot.row; r < slot.row + slot.rowSpan; r++) {
+        if (taken[r][col]) return false;
+      }
+      return true;
+    }
+
+    final end = slot.col + span;
+    var reachesEdge = true;
+    for (var c = end; c < width; c++) {
+      if (!columnFree(c)) {
+        reachesEdge = false;
+        break;
+      }
+    }
+    if (reachesEdge && end < width) {
+      for (var c = end; c < width; c++) {
+        for (var r = slot.row; r < slot.row + slot.rowSpan; r++) {
+          taken[r][c] = true;
+        }
+      }
+      span = width - slot.col;
+    }
+    widened.add(GridSlot(id: slot.id, col: slot.col, row: slot.row, colSpan: span, rowSpan: slot.rowSpan));
+  }
+  return GridPlacement(widened, rows);
 }
 
 /// [fromId] nimmt den Platz von [toId] ein; die Kacheln dazwischen rücken

@@ -101,9 +101,29 @@ void main() {
         GridSlot(id: 'g', col: 0, row: 0, colSpan: 2, rowSpan: 2),
         GridSlot(id: 'a', col: 2, row: 0, colSpan: 1, rowSpan: 1),
         GridSlot(id: 'b', col: 2, row: 1, colSpan: 1, rowSpan: 1),
-        GridSlot(id: 'c', col: 0, row: 2, colSpan: 1, rowSpan: 1),
+        GridSlot(id: 'c', col: 0, row: 2, colSpan: 3, rowSpan: 1),
       ]);
       expect(placement.rows, 3);
+    });
+
+    test('freier Platz rechts geht an die Kachel davor, Lücken in der Mitte nicht', () {
+      // 3 Spalten: breite Kacheln bekommen die dritte Spalte dazu.
+      expect(pack([('a', wide), ('b', wide)], 3), const [
+        GridSlot(id: 'a', col: 0, row: 0, colSpan: 3, rowSpan: 1),
+        GridSlot(id: 'b', col: 0, row: 1, colSpan: 3, rowSpan: 1),
+      ]);
+      // 4 Spalten: klein, breit, Rest der Zeile geht an „b“.
+      expect(pack([('a', small), ('b', wide), ('c', large)], 4), const [
+        GridSlot(id: 'a', col: 0, row: 0, colSpan: 1, rowSpan: 1),
+        GridSlot(id: 'b', col: 1, row: 0, colSpan: 3, rowSpan: 1),
+        GridSlot(id: 'c', col: 0, row: 1, colSpan: 4, rowSpan: 2),
+      ]);
+      // Große Kachel links, rechts nur oben eine kleine: die bleibt klein,
+      // weil darunter nichts frei wird, was rechts von ihr läge.
+      expect(pack([('g', large), ('a', small)], 3), const [
+        GridSlot(id: 'g', col: 0, row: 0, colSpan: 2, rowSpan: 2),
+        GridSlot(id: 'a', col: 2, row: 0, colSpan: 1, rowSpan: 1),
+      ]);
     });
 
     test('zu breite Kachel wird auf die Spaltenzahl gekürzt', () {
@@ -171,8 +191,11 @@ void main() {
       await pumpGrid(tester, editing: false);
       expect(find.text('kalender'), findsOneWidget);
       expect(find.text('ausgaben'), findsNothing);
+      // „aufgaben“ ist klein, steht aber allein in der Zeile und wird
+      // bis zum Rand verbreitert.
       expect(tester.getSize(find.byType(Card).first).width, closeTo(376, 0.5));
-      expect(tester.getSize(find.byType(Card).last).width, closeTo(182, 0.5));
+      expect(tester.getSize(find.byType(Card).last).width, closeTo(376, 0.5));
+      expect(find.text('small'), findsOneWidget);
       expect(find.byTooltip('Ausblenden'), findsNothing);
     });
 
