@@ -125,7 +125,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         ],
       ),
     );
-    if (confirmed == true) await ref.read(dashboardRepositoryProvider).reset(deviceClass);
+    if (confirmed != true || !mounted) return;
+    await ref.read(dashboardRepositoryProvider).reset(deviceClass);
   }
 
   @override

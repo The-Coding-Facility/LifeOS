@@ -142,7 +142,7 @@ class ScreenOffButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
         tooltip: 'Display aus',
-        icon: const Icon(Icons.bedtime_outlined),
+        icon: const Icon(Icons.tv_off_outlined),
         onPressed: () => ref.read(screenOffProvider).turnOff(),
       );
 }

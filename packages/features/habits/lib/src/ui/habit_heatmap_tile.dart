@@ -19,7 +19,8 @@ class HabitHeatmapTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final habits = ref.watch(habitsProvider).value ?? const <Habit>[];
     final checks = ref.watch(habitChecksProvider).value ?? const <HabitCheck>[];
-    final days = habitDayRatios(habits, checks, (clock ?? DateTime.now)());
+    // Ein Jahr; der Kalender zeigt davon die neuesten Wochen, die passen.
+    final days = habitDayRatios(habits, checks, (clock ?? DateTime.now)(), weeks: 53);
     final counted = [for (final day in days.reversed.take(30)) if (day != null) day];
     final average = counted.isEmpty ? null : counted.reduce((a, b) => a + b) / counted.length;
 

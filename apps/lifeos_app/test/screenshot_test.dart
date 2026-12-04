@@ -32,7 +32,7 @@ Future<void> _loadFonts() async {
       if (isText(name)) {
         roboto.addFont(bytes);
         found.add(name);
-      } else if (name.startsWith('MaterialIcons-Regular') && !found.contains(name)) {
+      } else if (name.toLowerCase().startsWith('materialicons-regular') && !found.contains(name)) {
         icons.addFont(bytes);
         found.add(name);
       }
