@@ -13,9 +13,12 @@ String thisDeviceId(List<AlarmDeviceChoice> choices) =>
 
 /// Liste aller Wecker mit Schalter und „klingelt in …“.
 class AlarmsPage extends ConsumerWidget {
-  const AlarmsPage({super.key, this.clock});
+  const AlarmsPage({super.key, this.clock, this.actions = const []});
 
   final DateTime Function()? clock;
+
+  /// Zusätzliche Knöpfe oben, z. B. „Display aus“ von der App.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +32,7 @@ class AlarmsPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Wecker'),
         actions: [
+          ...actions,
           IconButton(
             tooltip: 'Eigene Töne',
             icon: const Icon(Icons.library_music_outlined),

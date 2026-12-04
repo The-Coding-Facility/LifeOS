@@ -21,10 +21,12 @@ import 'package:lifeos_tasks/lifeos_tasks.dart';
 import 'src/alarms/alarm_extras.dart';
 import 'src/app.dart';
 import 'src/app_providers.dart';
+import 'src/appearance.dart';
 import 'src/bootstrap.dart';
 import 'src/google/google_platform.dart';
 import 'src/platform/local_biometric.dart';
 import 'src/platform/recipe_photo.dart';
+import 'src/screen_off.dart';
 import 'src/startup_error_app.dart';
 
 Future<void> main() async {
@@ -105,6 +107,8 @@ Future<void> main() async {
         backupServiceProvider.overrideWithValue(services.backup),
         autoBackupProvider.overrideWithValue(services.autoBackup),
         trashRepositoryProvider.overrideWithValue(services.trash),
+        appearanceStoreProvider.overrideWithValue(services.appearance),
+        screenOffProvider.overrideWithValue(services.screenOff),
         recipeImagePickerProvider.overrideWithValue(pickRecipePhoto),
         recipeCameraAvailableProvider.overrideWithValue(Platform.isAndroid || Platform.isIOS),
         if (Platform.isAndroid || Platform.isWindows || Platform.isIOS)

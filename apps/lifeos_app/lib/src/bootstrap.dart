@@ -26,12 +26,14 @@ import 'package:path_provider/path_provider.dart';
 import 'alarms/alarm_extras.dart';
 import 'alarms/alarm_platforms.dart';
 import 'alarms/alarm_scheduler.dart';
+import 'appearance.dart';
 import 'devices/lan_discovery.dart';
 import 'backup/auto_backup_scheduler.dart';
 import 'google/google_platform.dart';
 import 'version.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_sinks.dart';
+import 'screen_off.dart';
 
 /// Alle Dienste, die beim Start einmal erzeugt werden.
 class AppServices {
@@ -68,6 +70,8 @@ class AppServices {
     required this.autoBackup,
     required this.autoBackupScheduler,
     required this.trash,
+    required this.appearance,
+    required this.screenOff,
   });
 
   final LifeosDatabase database;
@@ -113,6 +117,12 @@ class AppServices {
   final AutoBackup? autoBackup;
   final AutoBackupScheduler? autoBackupScheduler;
   final TrashRepository trash;
+
+  /// Hell/Dunkel dieses Geräts, beim Start gelesen.
+  final AppearanceStore appearance;
+
+  /// „Display aus“; endet, wenn ein Wecker leuchtet oder klingelt.
+  final ScreenOffController screenOff;
 
   /// Öffnet die verschlüsselte Datenbank und baut die Dienste auf.
   static Future<AppServices> open() async {
@@ -203,6 +213,11 @@ class AppServices {
       debugPrint('Wecker sind nicht verfügbar: $error\n$stackTrace');
     }
     final ringEffects = alarmScheduler == null ? null : RingEffects(alarmScheduler.ringing);
+    final screenOff = ScreenOffController(
+      control: Platform.isAndroid || Platform.isIOS ? const DeviceScreenControl() : const NoScreenControl(),
+      ringing: alarmScheduler?.ringing,
+    );
+    final appearance = await AppearanceStore.load(LocalMetaStore(database));
 
     final google = GoogleCalendarSync(
       store: GoogleStore(database, recorder),
@@ -257,6 +272,8 @@ class AppServices {
       autoBackup: autoBackup,
       autoBackupScheduler: autoBackupScheduler,
       trash: TrashRepository(database, recorder),
+      appearance: appearance,
+      screenOff: screenOff,
     );
   }
 

@@ -66,21 +66,33 @@ class DashboardCard extends StatelessWidget {
                   Icon(icon, size: 18, color: accent ?? theme.colorScheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          flex: 3,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                        if (trailing case final trailing?) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            flex: 2,
+                            child: DefaultTextStyle.merge(
+                              style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              child: trailing,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (trailing case final trailing?) ...[
-                    const SizedBox(width: 8),
-                    DefaultTextStyle.merge(
-                      style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      maxLines: 1,
-                      child: trailing,
-                    ),
-                  ],
                 ],
               ),
               const SizedBox(height: 8),

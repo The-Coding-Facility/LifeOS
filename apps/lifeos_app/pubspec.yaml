@@ -1,6 +1,6 @@
 name: lifeos_app
 description: LifeOS – lokaler Lebensplaner für Windows, Android und iOS.
-version: 0.11.0+11
+version: 0.12.0+12
 publish_to: none
 resolution: workspace
 
@@ -73,6 +73,7 @@ dependencies:
     path: ../../packages/features/tasks
 
 dev_dependencies:
+  drift: ^2.35.0
   flutter_test:
     sdk: flutter
 

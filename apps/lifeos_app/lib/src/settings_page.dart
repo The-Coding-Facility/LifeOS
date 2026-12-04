@@ -5,10 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:lifeos_security/lifeos_security.dart';
 
 import 'app_providers.dart';
+import 'appearance.dart';
 import 'router.dart';
 import 'version.dart';
 
-/// Einstellungen: Sperre, Wiederherstellungscode, Gerät, Google, Version.
+/// Einstellungen: Sperre, Darstellung, Daten, Gerät, Google, Version.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -93,6 +94,8 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => _regenerateRecoveryCode(context, lock),
           ),
           const _BiometricTile(),
+          header('Darstellung'),
+          const ThemeChoiceTile(),
           header('Daten'),
           ListTile(
             leading: const Icon(Icons.save_alt),

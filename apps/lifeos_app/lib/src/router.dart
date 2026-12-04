@@ -18,6 +18,7 @@ import 'package:lifeos_tasks/lifeos_tasks.dart';
 import 'dashboard_page.dart';
 import 'devices/conflicts_page.dart';
 import 'devices/devices_page.dart';
+import 'screen_off.dart';
 import 'settings_page.dart';
 import 'backup/backup_page.dart';
 import 'trash_page.dart';
@@ -271,7 +272,7 @@ GoRouter buildRouter(AppLockController lock) {
             routes: [
               GoRoute(
                 path: Routes.alarms,
-                builder: (context, state) => const AlarmsPage(),
+                builder: (context, state) => const AlarmsPage(actions: [ScreenOffButton()]),
               ),
             ],
           ),

@@ -2,15 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifeos_alarms/lifeos_alarms.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_security/lifeos_security.dart';
 
+import 'appearance.dart';
 import 'router.dart';
+import 'screen_off.dart';
 
-/// Wurzel der App: Theme, Router, Inaktivitäts-Sperre, Sichtschutz.
-class LifeosApp extends StatefulWidget {
+/// Wurzel der App: Theme, Router, Inaktivitäts-Sperre, Sichtschutz,
+/// „Display aus“.
+class LifeosApp extends ConsumerStatefulWidget {
   const LifeosApp({super.key, required this.lock, this.onResume});
 
   final AppLockController lock;
@@ -20,10 +24,10 @@ class LifeosApp extends StatefulWidget {
   final VoidCallback? onResume;
 
   @override
-  State<LifeosApp> createState() => _LifeosAppState();
+  ConsumerState<LifeosApp> createState() => _LifeosAppState();
 }
 
-class _LifeosAppState extends State<LifeosApp> {
+class _LifeosAppState extends ConsumerState<LifeosApp> {
   late final GoRouter _router = buildRouter(widget.lock);
   late final AppLifecycleListener _lifecycle;
 
@@ -43,6 +47,11 @@ class _LifeosAppState extends State<LifeosApp> {
 
   bool _onKey(KeyEvent event) {
     widget.lock.registerActivity();
+    final screenOff = ref.read(screenOffProvider);
+    if (screenOff.active && event is KeyDownEvent) {
+      screenOff.wake();
+      return true;
+    }
     return false;
   }
 
@@ -50,6 +59,7 @@ class _LifeosAppState extends State<LifeosApp> {
     if (state == AppLifecycleState.resumed) {
       widget.lock.onForeground();
       widget.onResume?.call();
+      ref.read(screenOffProvider).wake();
     }
     if (_isMobile) {
       setState(() => _obscured = state != AppLifecycleState.resumed);
@@ -71,6 +81,7 @@ class _LifeosAppState extends State<LifeosApp> {
       debugShowCheckedModeBanner: false,
       theme: buildLifeosTheme(Brightness.light),
       darkTheme: buildLifeosTheme(Brightness.dark),
+      themeMode: ref.watch(themeChoiceProvider).mode,
       // Deutsche Datumsauswahl, Montag als Wochenbeginn.
       locale: const Locale('de', 'DE'),
       supportedLocales: const [Locale('de', 'DE')],
@@ -82,6 +93,8 @@ class _LifeosAppState extends State<LifeosApp> {
         child: Stack(
           children: [
             child ?? const SizedBox.shrink(),
+            // Schwarz bis zum Antippen; der Wecker liegt darüber.
+            const ScreenOffOverlay(),
             // Klingeln und Lichtwecken liegen über allem, auch über der
             // PIN-Sperre: Ein Wecker muss sich immer ausschalten lassen.
             const RingOverlay(),
