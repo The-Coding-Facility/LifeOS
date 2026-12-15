@@ -43,14 +43,16 @@ Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
     $text.Replace('android:label="lifeos_app"', 'android:label="LifeOS"')
 }
 
-# Android: Rechte und Empfänger für Termin-Erinnerungen (flutter_local_notifications).
+# Android: Rechte und Empfänger für Termin-Erinnerungen (flutter_local_notifications),
+# Fingerabdruck und Updates aus der App (APK installieren).
 Update-TextFile (Join-Path $app 'android/app/src/main/AndroidManifest.xml') {
     param($text)
     foreach ($permission in @(
             '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
             '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />',
             '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />',
-            '<uses-permission android:name="android.permission.USE_BIOMETRIC" />'
+            '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
+            '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
         )) {
         $name = [regex]::Match($permission, 'android:name="([^"]+)"').Groups[1].Value
         if ($text -notmatch [regex]::Escape($name)) {

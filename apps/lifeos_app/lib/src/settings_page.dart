@@ -6,6 +6,7 @@ import 'package:lifeos_security/lifeos_security.dart';
 
 import 'app_providers.dart';
 import 'appearance.dart';
+import 'update/update_flow.dart';
 import 'router.dart';
 import 'version.dart';
 
@@ -137,6 +138,7 @@ class SettingsPage extends ConsumerWidget {
             title: Text('LifeOS $appVersion – Testversion'),
             subtitle: Text('Lokaler Lebensplaner, Sync im WLAN, optional mit Google Kalender'),
           ),
+          const UpdateTile(),
         ],
       ),
     );

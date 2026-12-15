@@ -272,6 +272,42 @@ Future<void> _showInfo(BuildContext context, String title, String message) => sh
       ),
     );
 
+/// Fragt ein Passwort ab, erstellt die Sicherung und lässt sie speichern.
+/// `true`, wenn sie gespeichert wurde; Fehler werden angezeigt.
+Future<bool> createBackupInteractive(BuildContext context, WidgetRef ref, {String? note}) async {
+  final password = await askNewBackupPassword(context, note: note);
+  if (password == null || !context.mounted) return false;
+  final service = ref.read(backupServiceProvider);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => const PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 20),
+            Expanded(child: Text('Sichere deine Daten …')),
+          ],
+        ),
+      ),
+    ),
+  );
+  try {
+    final bytes = await service.create(password);
+    navigator.pop();
+    final saved = await saveBackupFile(service.suggestedFileName(), bytes);
+    if (saved) await service.recordBackup();
+    return saved;
+  } on Object catch (error) {
+    if (navigator.canPop()) navigator.pop();
+    if (context.mounted) await _showInfo(context, 'Sicherung fehlgeschlagen', '$error');
+    return false;
+  }
+}
+
 /// Fragt ein neues Backup-Passwort zweimal ab; `null` bei Abbruch.
 Future<String?> askNewBackupPassword(BuildContext context, {String? note}) {
   return showDialog<String>(context: context, builder: (context) => _NewPasswordDialog(note: note));

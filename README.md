@@ -4,7 +4,7 @@ Lokaler Lebensplaner für Windows, Android und iOS. Alle Daten bleiben auf deine
 
 Die vollständige Architektur steht in [docs/architektur.md](docs/architektur.md).
 
-## Stand: Version 0.12.0 – Dashboard mit Diagrammen, Hell/Dunkel, Display aus
+## Stand: Version 0.13.0 – Updates aus der App, Küche mit Mengen
 
 **Drin**
 
@@ -22,6 +22,8 @@ Die vollständige Architektur steht in [docs/architektur.md](docs/architektur.md
 - **Sport:** Körperdaten pro Tag (Gewicht, Umfänge, Ruhepuls, Schlaf; Schlaf sonst aus dem Daily Report), Tracker für kcal/Protein/Fett/Wasser mit Tageszielen und Rezeptportionen aus der Küche, Übungskatalog, Trainingspläne mit Countdown, Ruhezeit und Ton beim Wechsel, Werte je Übung, Verläufe. Ein Kalendertermin kann einen Trainingsplan enthalten und ihn starten.
 - **Wecker:** Wochentage oder einmalig, Systemton, drei mitgelieferte Töne oder eigene Dateien (MP3, WAV, OGG, M4A bis 15 MB, kommen per Sync auf alle Geräte), Lautstärke, langsam lauter, Vibration, Schlummern. Je Gerät „klingeln“, „nur Meldung“ oder „aus“. Lichtwecken: Die Weckansicht geht vorher an und wird langsam heller. Kachel „Nächster Wecker“.
 - **Übersicht als Dashboard:** Kacheln im Raster (Handy 2, Tablet 3, PC 4 Spalten) in drei Größen: Klein, Breit, Groß. Ringe, Donut, Verläufe, Balken und ein Habit-Kalender, z. B. „Erledigte Aufgaben“, „Ausgaben nach Kategorie“, „Schlaf“, „Habit-Kalender“. Anpassen direkt auf der Übersicht (Stift): ziehen, Größe wechseln, ausblenden, hinzufügen; getrennt für Handy und PC und synchronisiert.
+- **Updates aus der App:** Einstellungen → „Nach Updates suchen“. LifeOS fragt nur dann bei GitHub nach, sichert vorher, lädt die neue Version und startet die Installation. Die Daten bleiben erhalten (am Handy nur mit festem Schlüssel, siehe unten).
+- **Küche:** Zutaten im Rezept antippen, um Menge, Name, Einheit oder Nährwerte zu ändern oder sie zu tauschen. Die Einkaufsliste zeigt Mengen gut sichtbar (ab 1000 g/ml in kg/l), erkennt „2 l Milch“ oder „Milch 500 g“ beim Eintippen, und Artikel lassen sich bearbeiten (Stift oder lange drücken).
 - **Hell und Dunkel:** Einstellungen → Darstellung (System, Hell, Dunkel), dazu ein Sonne/Mond-Knopf auf der Übersicht. Gilt je Gerät.
 - **Display aus** (Knopf mit durchgestrichenem Bildschirm auf der Übersicht und der Wecker-Seite): Der Bildschirm wird schwarz und so dunkel wie möglich, bleibt aber an, bis man ihn antippt oder ein Wecker mit Lichtwecken beginnt oder klingelt. Gedacht für ein Tablet im Schlafzimmer. Bei LCD-Bildschirmen glimmt die Hintergrundbeleuchtung leicht; das Tablet sollte am Ladekabel hängen.
 - **Wochen-Essensplaner** (Küche → Wochenplan): Rezepte oder freie Texte auf Frühstück, Mittag, Abend und Snack, Nährwerte pro Tag, Zutaten der Woche mit einem Tipp auf die Einkaufsliste. Der Sport-Tracker übernimmt die geplanten Mahlzeiten eines Tages.
@@ -56,8 +58,9 @@ Am einfachsten baut GitHub die Dateien für dich. Du brauchst nur ein kostenlose
    ```
 3. Im Repository auf **Actions** klicken. Der Lauf „Build“ startet automatisch und dauert etwa 15 Minuten.
 4. Lauf anklicken, unten unter **Artifacts** liegen:
-   - `LifeOS-Windows-Installer` → enthält `LifeOS-Setup-0.12.0.exe`
-   - `LifeOS-Android-APK` → enthält `LifeOS-0.12.0.apk`
+   - `LifeOS-Windows-Installer` → enthält `LifeOS-Setup-0.13.0.exe`
+   - `LifeOS-Android-APK` → enthält `LifeOS-0.13.0.apk`
+5. Läuft der Build auf `main`, liegen beide Dateien zusätzlich unter **Releases** (rechts auf der Startseite des Repositorys), ohne Anmeldung und dauerhaft. Von dort holt sich auch der Updater in der App die neue Version. Die APK kommt nur ins Release, wenn sie mit dem festen Schlüssel signiert ist.
 
 Schlägt ein Schritt fehl, kopiere die rote Fehlermeldung aus dem Lauf und schick sie an Claude.
 
@@ -90,7 +93,19 @@ Schlägt ein Schritt fehl, kopiere die rote Fehlermeldung aus dem Lauf und schic
 
 **Fester Android-Signaturschlüssel (einmalig)**
 
-Damit sich neue Versionen einfach über die alte installieren lassen, braucht GitHub einen festen Schlüssel. Im Repository unter *Settings → Secrets and variables → Actions* zwei Secrets anlegen: `LIFEOS_KEYSTORE_BASE64` (der Schlüssel als Base64-Text) und `LIFEOS_KEYSTORE_PASSWORD`. Ohne sie baut GitHub die App wie bisher mit Testschlüssel.
+Damit sich neue Versionen einfach über die alte installieren lassen, braucht GitHub einen festen Schlüssel. Im Repository unter *Settings → Secrets and variables → Actions* zwei Secrets anlegen: `LIFEOS_KEYSTORE_BASE64` (der Schlüssel als Base64-Text) und `LIFEOS_KEYSTORE_PASSWORD`. Ohne sie baut GitHub die App wie bisher mit Testschlüssel. Schlüsseldatei und Passwort gut aufheben und nie ins Repository legen: Wer sie hat, kann Updates für deine App bauen.
+
+**Einmaliger Umzug am Handy auf den festen Schlüssel**
+
+Eine Version mit Testschlüssel lässt sich nicht durch eine fest signierte ersetzen. Einmal muss das Handy deshalb umziehen:
+
+1. In der alten App: Einstellungen → Sicherung → „Sicherung erstellen“, Passwort merken, Datei auf den PC legen (z. B. über „Teilen“ per Mail oder Google Drive).
+2. Sind Handy und PC gekoppelt, vorher einmal synchronisieren.
+3. LifeOS am Handy deinstallieren.
+4. Die neue APK aus dem Release installieren und beim Einrichten „Aus Sicherung wiederherstellen“ wählen.
+5. Danach das Handy in „Geräte“ neu mit dem PC koppeln.
+
+Ab dann installiert der Updater neue Versionen einfach drüber. Am PC ist kein Umzug nötig: Der Installer installiert über die alte Version, die Daten liegen getrennt im Benutzerordner.
 
 ## Google Kalender einrichten
 

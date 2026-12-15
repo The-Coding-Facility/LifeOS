@@ -172,13 +172,16 @@ void main() {
 
     pc.now = pc.now.add(const Duration(days: 3));
     expect(await auto.runIfDue(), isFalse);
-    pc.now = pc.now.add(const Duration(days: 4));
+    // Vor einem Update: sofort, auch wenn die Woche nicht um ist.
+    expect(await auto.runNow(), isTrue);
+    expect(File('${folder.path}${Platform.pathSeparator}LifeOS-Sicherung-auto-2026-12-06.lifeos').existsSync(), isTrue);
+    pc.now = pc.now.add(const Duration(days: 7));
     expect(await auto.runIfDue(), isTrue);
     final status = await auto.status();
     expect(status.enabled, isTrue);
     expect(status.last, pc.now);
     expect(status.error, isNull);
-    final created = File('${folder.path}${Platform.pathSeparator}LifeOS-Sicherung-auto-2026-12-10.lifeos');
+    final created = File('${folder.path}${Platform.pathSeparator}LifeOS-Sicherung-auto-2026-12-13.lifeos');
     await phone.service().restore(await created.readAsBytes(), password);
     expect(await phone.taskTitles(), ['Steuererklärung']);
 

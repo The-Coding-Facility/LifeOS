@@ -93,10 +93,17 @@ class AutoBackup {
   /// [interval] her ist. `true`, wenn gesichert wurde.
   Future<bool> runIfDue() async {
     final current = await status();
-    final folder = current.folder;
-    if (folder == null) return false;
     final last = current.last;
     if (last != null && _clock().toUtc().difference(last) < interval) return false;
+    return _run(current.folder);
+  }
+
+  /// Sichert sofort, wenn eingeschaltet (z. B. vor einem Update). `true`,
+  /// wenn gesichert wurde.
+  Future<bool> runNow() async => _run((await status()).folder);
+
+  Future<bool> _run(String? folder) async {
+    if (folder == null) return false;
     try {
       final password = await _password.read();
       if (password == null) throw StateError('Das Backup-Passwort fehlt. Bitte die automatische Sicherung neu einschalten.');
