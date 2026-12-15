@@ -95,6 +95,26 @@ void main() {
     expect(await shopping.watchAll().first, hasLength(2));
   });
 
+  test('Eintrag bearbeiten: Name, Menge, Einheit; leere Menge entfernt die Einheit', () async {
+    final id = await shopping.addManual('Milch');
+    await shopping.edit(id, name: ' Hafermilch ', amount: 2000, unit: IngredientUnit.milliliter);
+    var item = (await shopping.watchAll().first).single;
+    expect((item.name, item.amount, item.unit), ('Hafermilch', 2000.0, IngredientUnit.milliliter));
+    await shopping.edit(id, name: 'Hafermilch', amount: null, unit: IngredientUnit.milliliter);
+    item = (await shopping.watchAll().first).single;
+    expect((item.amount, item.unit), (null, null));
+    expect(() => shopping.edit(id, name: '  '), throwsArgumentError);
+  });
+
+  test('bearbeitete Menge kommt beim anderen Gerät an', () async {
+    final id = await shopping.addManual('Mehl', amount: 500, unit: IngredientUnit.gram);
+    final before = (await (db.select(db.changeLog)).get()).length;
+    await shopping.edit(id, name: 'Mehl', amount: 1500, unit: IngredientUnit.gram);
+    final log = await (db.select(db.changeLog)).get();
+    expect(log, hasLength(before + 1));
+    expect(log.where((entry) => entry.payload.contains('1500')), hasLength(1));
+  });
+
   test('Gekauft bucht die Ausgabe mit Tag und entfernt nur abgehakte Einträge', () async {
     final carrots = await shopping.addManual('Möhren', amount: 3, unit: IngredientUnit.piece);
     final milk = await shopping.addManual('Vollmilch');

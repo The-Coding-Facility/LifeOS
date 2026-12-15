@@ -6,6 +6,7 @@ import '../model.dart';
 import '../nutrition.dart';
 import '../providers.dart';
 import 'ingredient_dialog.dart';
+import 'recipe_ingredient_actions.dart';
 
 /// Öffnet das Formular für ein neues oder bestehendes Rezept.
 Future<void> openRecipeEditor(BuildContext context, {Recipe? recipe}) {
@@ -18,7 +19,7 @@ class _Row {
   _Row(this.ingredientId, double? amount)
       : controller = TextEditingController(text: amount == null ? '' : formatAmount(amount));
 
-  final String ingredientId;
+  String ingredientId;
   final TextEditingController controller;
 }
 
@@ -80,6 +81,50 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     }
     final id = await showIngredientDialog(context, ref, initialName: option.newName ?? '');
     if (id != null && mounted) _addRow(id);
+  }
+
+  /// Zutat einer Zeile bearbeiten (gilt für alle Rezepte) oder tauschen.
+  Future<void> _editRow(_Row row, Ingredient? ingredient) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(ingredient?.name ?? 'Gelöschte Zutat')),
+            if (ingredient != null)
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Zutat bearbeiten'),
+                subtitle: const Text('Name, Einheit, Nährwerte – gilt für alle Rezepte'),
+                onTap: () => Navigator.of(sheet).pop('edit'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: const Text('Gegen andere Zutat tauschen'),
+              subtitle: const Text('Die Menge bleibt'),
+              onTap: () => Navigator.of(sheet).pop('swap'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'edit' && ingredient != null) {
+      await showIngredientDialog(context, ref, ingredient: ingredient);
+      return;
+    }
+    if (action != 'swap') return;
+    final id = await pickIngredient(context, ref, title: 'Tauschen gegen …');
+    if (!mounted || id == null || id == row.ingredientId) return;
+    if (_rows.any((other) => other.ingredientId == id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Diese Zutat steht schon im Rezept.')),
+      );
+      return;
+    }
+    setState(() => row.ingredientId = id);
   }
 
   List<RecipeIngredient>? _parsedIngredients() {
@@ -187,7 +232,26 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Text(byId[row.ingredientId]?.name ?? 'Gelöschte Zutat', style: theme.textTheme.bodyLarge),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _editRow(row, byId[row.ingredientId]),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                byId[row.ingredientId]?.name ?? 'Gelöschte Zutat',
+                                style: theme.textTheme.bodyLarge,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.edit_outlined, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                   SizedBox(
                     width: 90,

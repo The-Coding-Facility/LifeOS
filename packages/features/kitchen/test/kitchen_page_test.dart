@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_kitchen/lifeos_kitchen.dart';
+import 'package:lifeos_kitchen/src/ui/recipe_detail_page.dart';
 import 'package:lifeos_tags/lifeos_tags.dart';
 
 void main() {
@@ -48,5 +49,47 @@ void main() {
     expect(find.text('Möhren'), findsOneWidget);
     expect(find.text('3 Stück'), findsOneWidget);
     expect(find.text('Gekauft (1)'), findsOneWidget);
+  });
+
+  testWidgets('Artikel bearbeiten zeigt Name und Menge in kg/l', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        shoppingItemsProvider.overrideWith(
+          (ref) => Stream.value(const [
+            ShoppingItem(id: 'm', name: 'Mehl', amount: 1500, unit: IngredientUnit.gram),
+          ]),
+        ),
+      ],
+      child: MaterialApp(theme: buildLifeosTheme(Brightness.light), home: const KitchenPage(initialTab: KitchenPage.shoppingTab)),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('1,5 kg'), findsOneWidget);
+    await tester.tap(find.byTooltip('Bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Artikel bearbeiten'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Mehl'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '1,5'), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'kg')).selected, isTrue);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Rezept: Zutat antippen öffnet die Menge', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        recipesProvider.overrideWith((ref) => Stream.value(const [recipe])),
+        ingredientsProvider.overrideWith((ref) => Stream.value(const [milk])),
+        tagsProvider.overrideWith((ref, scope) => Stream.value(const <TagItem>[])),
+      ],
+      child: MaterialApp(theme: buildLifeosTheme(Brightness.light), home: const RecipeDetailPage(recipeId: 'r')),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vollmilch'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '500'), findsOneWidget);
+    expect(find.text('Zutat bearbeiten'), findsOneWidget);
+    expect(find.text('Aus dem Rezept'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
   });
 }

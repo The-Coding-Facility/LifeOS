@@ -8,6 +8,7 @@ import '../nutrition.dart';
 import '../providers.dart';
 import 'recipe_editor_page.dart';
 import 'recipe_image.dart';
+import 'recipe_ingredient_actions.dart';
 import 'recipes_tab.dart';
 
 /// Alle Details eines Rezepts.
@@ -125,10 +126,23 @@ class RecipeDetailPage extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('Zutaten', style: theme.textTheme.titleMedium),
           if (recipe.ingredients.isEmpty) const Text('Noch keine Zutaten.'),
+          if (recipe.ingredients.isNotEmpty)
+            Text(
+              'Antippen, um Menge oder Zutat zu ändern.',
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           for (final item in recipe.ingredients)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
+              onTap: () => editRecipeIngredient(
+                context,
+                ref,
+                recipe: recipe,
+                item: item,
+                ingredient: ingredients[item.ingredientId],
+              ),
+              trailing: const Icon(Icons.edit_outlined, size: 18),
               leading: SizedBox(
                 width: 80,
                 child: Text(

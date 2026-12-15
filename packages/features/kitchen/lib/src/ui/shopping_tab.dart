@@ -5,8 +5,9 @@ import 'package:lifeos_design_system/lifeos_design_system.dart';
 import 'package:lifeos_tags/lifeos_tags.dart';
 
 import '../model.dart';
-import '../nutrition.dart';
 import '../providers.dart';
+import '../shopping_input.dart';
+import 'shopping_item_dialog.dart';
 
 /// Reiter „Einkaufsliste“: abhaken, von Hand ergänzen, „Gekauft“.
 class ShoppingTab extends ConsumerStatefulWidget {
@@ -26,9 +27,9 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
   }
 
   Future<void> _add() async {
-    final name = _input.text.trim();
-    if (name.isEmpty) return;
-    await ref.read(shoppingRepositoryProvider).addManual(name);
+    if (_input.text.trim().isEmpty) return;
+    final input = parseShoppingInput(_input.text);
+    await ref.read(shoppingRepositoryProvider).addManual(input.name, amount: input.amount, unit: input.unit);
     _input.clear();
   }
 
@@ -60,7 +61,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
             controller: _input,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: 'Artikel hinzufügen, z. B. Klopapier',
+              hintText: 'Artikel hinzufügen, z. B. 2 l Milch',
               suffixIcon: IconButton(tooltip: 'Hinzufügen', icon: const Icon(Icons.add), onPressed: _add),
             ),
             onSubmitted: (_) => _add(),
@@ -85,16 +86,37 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                           child: const Icon(Icons.delete_outline),
                         ),
                         onDismissed: (_) => ref.read(shoppingRepositoryProvider).remove(item.id),
-                        child: CheckboxListTile(
-                          controlAffinity: ListTileControlAffinity.leading,
-                          value: item.checked,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.only(left: 8, right: 4),
+                          leading: Checkbox(
+                            value: item.checked,
+                            onChanged: (value) =>
+                                ref.read(shoppingRepositoryProvider).setChecked(item.id, value ?? false),
+                          ),
                           title: Text(
                             item.name,
                             style: item.checked ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
                           ),
-                          subtitle: item.amount == null ? null : Text(formatQuantity(item.amount, item.unit)),
-                          onChanged: (value) =>
-                              ref.read(shoppingRepositoryProvider).setChecked(item.id, value ?? false),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (item.amount != null)
+                                Text(
+                                  formatShoppingQuantity(item.amount, item.unit),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: item.checked ? theme.colorScheme.outline : null,
+                                  ),
+                                ),
+                              IconButton(
+                                tooltip: 'Bearbeiten',
+                                icon: const Icon(Icons.edit_outlined, size: 20),
+                                onPressed: () => editShoppingItem(context, ref, item),
+                              ),
+                            ],
+                          ),
+                          onTap: () => ref.read(shoppingRepositoryProvider).setChecked(item.id, !item.checked),
+                          onLongPress: () => editShoppingItem(context, ref, item),
                         ),
                       ),
                   ],

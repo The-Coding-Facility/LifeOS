@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeos_design_system/lifeos_design_system.dart';
 
 import '../model.dart';
-import '../nutrition.dart';
 import '../providers.dart';
+import '../shopping_input.dart';
 
 /// Dashboard-Kachel: offene Einträge der Einkaufsliste. Klein: nur die Zahl.
 class ShoppingListTile extends ConsumerWidget {
@@ -25,13 +25,13 @@ class ShoppingListTile extends ConsumerWidget {
       child: open.isEmpty
           ? const TileMessage('Nichts zu kaufen.')
           : size == TileSize.small
-              ? KpiValue(value: '${open.length}', label: open.length == 1 ? 'Artikel offen' : 'Artikel offen', detail: open.first.name)
+              ? KpiValue(value: '${open.length}', label: 'Artikel offen', detail: open.first.name)
               : TileList(children: [
                   for (final item in open)
                     TileRow(
                       leading: const Icon(Icons.circle_outlined, size: 14),
                       text: item.name,
-                      trailing: item.amount == null ? null : formatQuantity(item.amount, item.unit),
+                      trailing: item.amount == null ? null : formatShoppingQuantity(item.amount, item.unit),
                     ),
                 ]),
     );

@@ -115,6 +115,41 @@ class ShoppingRepository {
     );
   }
 
+  /// Ändert Name und Menge eines Eintrags. Die verknüpfte Zutat bleibt.
+  Future<void> edit(String id, {required String name, double? amount, IngredientUnit? unit}) {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) throw ArgumentError('Ein Eintrag braucht einen Namen.');
+    final cleanAmount = amount == null || amount <= 0 ? null : amount;
+    return _db.transaction(() async {
+      final row = await _findActive(id);
+      if (row == null) return;
+      final unitKey = cleanAmount == null ? null : unit?.key;
+      if (row.name == cleanName && row.amount == cleanAmount && row.unit == unitKey) return;
+      final hlc = await _recorder.record(
+        entity: entity,
+        recordId: id,
+        op: ChangeOp.upsert,
+        groups: {
+          'item': {
+            'name': cleanName,
+            'amount': cleanAmount,
+            'unit': unitKey,
+            'ingredient_id': row.ingredientId,
+          },
+        },
+      );
+      await (_db.update(_db.shoppingItems)..where((item) => item.id.equals(id))).write(
+        ShoppingItemsCompanion(
+          name: Value(cleanName),
+          amount: Value(cleanAmount),
+          unit: Value(unitKey),
+          updatedHlc: Value(hlc.pack()),
+          updatedBy: Value(_recorder.deviceId),
+        ),
+      );
+    });
+  }
+
   Future<void> setChecked(String id, bool checked) {
     return _db.transaction(() async {
       final row = await _findActive(id);
